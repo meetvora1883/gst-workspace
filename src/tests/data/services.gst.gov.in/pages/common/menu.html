@@ -1,0 +1,1436 @@
+<style>
+    .trn {
+        margin-left: -15.90em !important;
+    }
+
+    .nav_home {
+        width: 115px;
+        text-align: center;
+    }
+
+    .beta_menu {
+        margin: 0px 0em 0 -54em;
+    }
+
+    @media screen and (min-width: 760px) {
+        ul.isubmenu.oth.us.es {
+            width: 100%;
+            margin-left: 0em !important;
+        }
+    }
+
+    @media screen and (min-width: 320px) and (max-width: 1200px) {
+        .nav_home {
+            width: 100%;
+            text-align: left;
+        }
+    }
+
+    .menuList .disabled:active {
+        pointer-events: none;
+    }
+
+    .menuList .disabledanchor {
+        cursor: not-allowed;
+        pointer-events: none;
+    }
+
+    .menuList .disabledisplay {
+        display: none;
+    }
+
+    /* Sync Rule 14B menu item text wrapping */
+
+    a[data-ng-href*="rule14bPbiInitiation"] {
+        display: inline-block !important;
+        white-space: normal !important;
+        word-wrap: break-word !important;
+        overflow-wrap: break-word !important;
+        margin-top: -10px !important;
+        margin-bottom: 0 !important;
+    }
+</style>
+<nav class="navbar navbar-default" data-ng-if="(!udata || udata.appStatus != 'C') && (!hidemenu)">
+    <div class="container">
+        <div id="main" class="navbar-collapse collapse">
+            <ul class="nav navbar-nav" link="">
+                <li class="menuList" data-ng-class="{'active': ['dashboard','home'].indexOf(servers.NAV_COMPONENT) > -1, 'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                    <a data-ng-show="udata && udata.role == 'login'" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/dashboard">Dashboard</a>
+                    <a data-ng-show="udata && udata.role == 'panLogin'" data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/dashboard">Dashboard</a>
+                    <a class="nav_home" data-ng-show="!udata || udata.role == undefined" data-ng-class="{'disabled' : pwdExpired === 'Y'}" ng-click="handleHomeClick($event)" data-ng-href="{{servers.GST_CONTENT_R1_URL}}/">Home</a>
+                </li>
+                <!-- CR#22679 Enabling changes -->
+                <li class="dropdown drpdwn menuList" data-ng-class="{'active': servers.NAV_COMPONENT == 'services', 'disabled' :udata.disableMenu && !enableServices}">
+                    <a data-ng-href="#" data-ng-class="{'disabledanchor' : udata.disableMenu && !enableServices, 'dropdown-toggle' : !udata.disableMenu && !enableServices}" data-toggle="dropdown" role="button" aria-expanded="false">Services <span
+                            class="caret"></span></a>
+                    <ul class="dropdown-menu smenu" role="menu">
+                        <li class="has-sub" data-ng-hide="(udata.utype=='RF'  || udata.utype=='ES')" data-ng-class="{'disabled' :udata.disableMenu && !enableServices}">
+                            <a data-ng-show="!udata || (udata && udata.role == 'panLogin')" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/quicklinks/registration" data-ng-class="{'disabledanchor' :udata.disableMenu, 'dropdown-toggle' : !udata.disableMenu}">Registration</a>
+                            <div data-ng-if="enableServices">
+                                <a data-ng-show="udata && udata.role == 'login'" data-ng-class="{'disabledanchor' : udata.disableMenu && !enableServices, 'dropdown-toggle' : !udata.disableMenu && !enableServices}" style='display: block;text-decoration: none;'>Registration</a>
+                            </div>
+                            <div data-ng-if="!enableServices">
+                                <a data-ng-show="udata && udata.role == 'login'" target="_self" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/quicklinks/registration" data-ng-class="{'disabledanchor' : udata.disableMenu && !enableServices, 'dropdown-toggle' : !udata.disableMenu && !enableServices}"
+                                    style='display: block;text-decoration: none;'>Registration</a>
+                            </div>
+                            <ul class="isubmenu serv">
+                                <li data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/msr" data-ng-class="{'disabledanchor' :udata.disableMenu}">Multi-State Registration</a>
+                                </li>
+                            </ul>
+                            <ul class="isubmenu serv">
+                                <li data-ng-hide="(udata && isMSR) || udata.utype=='TR' || udata.utype=='UN'  || udata.utype == 'O' || udata.utype == 'TPCAEX' || udata.utype == 'NREX' || udata.utype == 'AR'" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{(udata)? servers.GST_REGISTRATION_R1_URL + '/registration' : servers.GST_REGISTRATION_R1_URL+'/registration'}}" data-ng-class="{'disabledanchor' :udata.disableMenu}">New Registration</a>
+                                </li>
+                                <li data-ng-hide="(udata && (udata.utype=='TR' || udata.regType=='UN' || udata.utype == 'O' || udata.utype == 'TPCAEX' || udata.utype == 'NREX' || udata.utype == 'AR'))" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/msr" data-ng-class="{'disabledanchor' :udata.disableMenu}">Multi-State Registration</a>
+                                </li>
+                                <li data-ng-hide=" (udata && isMSR) ||udata.utype=='TR' || udata.utype == 'AR'" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-show="udata" data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/clarifications" data-ng-class="{'disabledanchor' :udata.disableMenu}">Application for Filing
+                                        Clarifications</a>
+                                    <a data-ng-show="!udata" data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration" data-ng-class="{'disabledanchor' :udata.disableMenu}">Application for Filing
+                                        Clarifications</a>
+                                </li>
+                                <li data-ng-show="udata && (udata.role == 'login') && udata.IS_MIGRATED == 'Y' && udata.appStatus == 'A' && udata.utype!='TR' && udata.utype != 'TD' && udata.utype != 'TS' && udata.utype != 'NR' && udata.utype != 'NREX' && udata.utype!='O' && udata.utype!='UN' && udata.utype != 'AR'"
+                                    data-ng-class="{'disabled' :udata.disableMenu && !enableServices}">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/amend/core/amendbusinessdetail" data-ng-class="{'disabledanchor' :udata.disableMenu && !enableServices}">Amendment
+                                        of Registration Core Fields</a>
+                                </li>
+                                <!-----cr 24843-->
+                                <li data-ng-show="udata && (udata.role == 'login')&& (udata.utype=='TP' || udata.regType=='NT' || udata.regType=='ID' || udata.regType=='CA' || udata.regType=='CO') && (udata.isGeocoding == 'Y')">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/geocode">
+                                        Geocoding Business Addresses</a>
+                                </li>
+                                <!-----cr 24843 ends-------->
+                                <li data-ng-show="udata && (udata.role == 'login') && udata.IS_MIGRATED == 'N' && udata.utype!='TR' && udata.utype != 'TD' && udata.utype != 'TS' && udata.utype != 'NR' && udata.utype != 'NREX' && udata.utype!='O' && udata.utype!='TPCAEX' && udata.utype!='UN' && udata.utype != 'AR'"
+                                    data-ng-class="{'disabled' :udata.disableMenu && !enableServices}">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/amend/core/amendbusinessdetail" data-ng-class="{'disabledanchor' :udata.disableMenu && !enableServices}">Amendment
+                                        of Registration Core Fields</a>
+                                </li>
+                                <li data-ng-show="udata && udata.role == 'login' && udata.utype=='UN'" data-ng-class="{'disabled' :udata.disableMenu && !enableServices}">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/amend/uin/core/businessdetails" data-ng-class="{'disabledanchor' :udata.disableMenu && !enableServices}">Amendment
+                                        of Registration Core Fields</a>
+                                </li>
+                                <li data-ng-show="udata && (udata.role == 'login') && udata.IS_MIGRATED == 'Y' && udata.appStatus == 'A' && udata.utype!='TR' && udata.utype != 'TD' && udata.utype != 'TS' && udata.utype != 'NR' && udata.utype != 'NREX' && udata.utype!='UN' && udata.utype!='O' && udata.utype != 'AR'"
+                                    data-ng-class="{'disabled' :udata.disableMenu && !enableServices}" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/amend/noncore/business" data-ng-class="{'disabledanchor' :udata.disableMenu && !enableServices}">Amendment
+                                        of Registration Non - Core Fields</a>
+                                </li>
+                                <li data-ng-show="udata && (udata.role == 'login') && udata.IS_MIGRATED == 'N' && udata.utype!='TR' && udata.utype != 'TD' && udata.utype != 'TS' && udata.utype != 'NR' && udata.utype != 'NREX' && udata.utype!='UN' && udata.utype!='O' && udata.utype != 'AR'"
+                                    data-ng-class="{'disabled' :udata.disableMenu && !enableServices}" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/amend/noncore/business" data-ng-class="{'disabledanchor' :udata.disableMenu && !enableServices}">Amendment
+                                        of Registration Non - Core Fields</a>
+                                </li>
+                                <li data-ng-show="udata && udata.role == 'login' && udata.utype=='UN'" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/amend/uin/noncore/authsign" data-ng-class="{'disabledanchor' :udata.disableMenu}">Amendment of Registration
+                                        Non - Core Fields</a>
+                                </li>
+                                <li data-ng-show="udata && udata.role == 'login' && (udata.utype=='NR' || udata.utype=='NREX'|| udata.utype=='TD' || udata.utype=='TS' || udata.utype=='O')" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/comnamend/noncore/basicdtls" data-ng-class="{'disabledanchor' :udata.disableMenu}">Amendment of Registration
+                                        Non - Core Fields</a>
+                                </li>
+                                <li data-ng-show="udata && udata.role == 'login' && udata.utype=='TR'" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/comnamend/noncore/bank" data-ng-class="{'disabledanchor' :udata.disableMenu}">Amendment of Registration
+                                        Non - Core Fields</a>
+                                </li>
+                                <li data-ng-show="udata && udata.role == 'login' && (udata.utype=='TD' || udata.utype=='TS' || udata.utype=='NR' || udata.utype=='O')" data-ng-class="{'disabled' :udata.disableMenu && !enableServices}">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/comnamend/core/basicdetails" data-ng-class="{'disabledanchor' :udata.disableMenu && !enableServices}">Amendment
+                                        of Registration Core Fields</a>
+                                </li>
+                                <li data-ng-show="udata && udata.role == 'login' && udata.utype!='TR' && udata.utype!='O' && udata.utype!='UN'  && udata.utype != 'TPCAEX' && udata.utype != 'NREX' && udata.utype != 'AR' && udata.utype != 'RF'" data-ng-class="{'disabled' :udata.disableMenu}"
+                                    data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/optcomp" data-ng-class="{'disabledanchor' :udata.disableMenu}">Application to Opt for
+                                        composition Levy</a>
+                                </li>
+                                <li data-ng-show="udata && udata.role == 'login' && udata.utype!='TR'  && udata.utype!='O' && udata.utype!='UN' && udata.utype != 'TPCAEX' && udata.utype != 'NREX' && udata.utype != 'AR' && udata.utype != 'RF'" data-ng-class="{'disabled' :udata.disableMenu}"
+                                    data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/wtdrwcomp" data-ng-class="{'disabledanchor' :udata.disableMenu}">Application for Withdrawal
+                                        from Composition Levy</a>
+                                </li>
+                                <li data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top" data-ng-hide="udata.utype == 'ES'|| isMSR">
+                                    <a data-ng-show="udata && udata.role == 'panLogin'" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/appstatus" data-ng-class="{'disabledanchor' :udata.disableMenu}">Track Application
+                                        Status</a>
+                                    <a data-ng-show="udata && udata.role == 'login' || (udata.utype == 'TPCAEX' || udata.utype == 'NREX')" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/appstatus" data-ng-class="{'disabledanchor' :udata.disableMenu}">Track Application
+                                        Status</a>
+                                    <a data-ng-show="!udata" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/arnstatus" data-ng-class="{'disabledanchor' :udata.disableMenu}">Track Application
+                                        Status</a>
+                                </li>
+                                <li data-ng-show="!udata" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-show="!udata" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/trnDirect" data-ng-class="{'disabledanchor' :udata.disableMenu}">Home State GSK selection
+                                        for Promoter/Director of specific COBs</a>
+                                </li>
+                                <li data-ng-show="!udata" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-show="!udata" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/otpVerification" data-ng-class="{'disabledanchor' :udata.disableMenu}">OTP Verification for GSTIN</a>
+                                </li>
+                                <li data-ng-show="udata && udata.role == 'login' && udata.IS_MIGRATED == 'Y' && udata.appStatus == 'A' && udata.utype!='TR' && udata.utype!='O' &&  udata.utype!='UN' && udata.utype != 'AR' && udata.utype != 'RF'  && udata.utype != 'ES'" data-ng-class="{'disabled' :udata.disableMenu}"
+                                    data-toggle="tooltip" data-placement="top">
+                                    <a href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/stockintim/stockintimmig" data-ng-class="{'disabledanchor' :udata.disableMenu}">Stock intimation for
+                                        opting Composition Levy</a>
+                                </li>
+                                <li data-ng-show="udata && (udata.role == 'login') && udata.IS_MIGRATED == 'Y' && udata.appStatus == 'A' && udata.utype!='TR'  && (!udata.regType || (udata.regType != 'TD' && udata.regType != 'TC' && udata.regType != 'NR')) && udata.utype!='UN' && udata.utype != 'AR' && udata.utype != 'RF' && udata.utype != 'ES'"
+                                    data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/common/cancellation" data-ng-class="{'disabledanchor' :udata.disableMenu}">Application for
+                                        Cancellation of Registration</a>
+                                </li>
+                                <li data-ng-show="udata && (udata.role == 'login') && udata.IS_MIGRATED == 'N' && udata.utype!='TR' &&  (!udata.regType || (udata.regType != 'TD' && udata.regType != 'TC' && udata.regType != 'NR'))  && udata.utype!='UN' && udata.utype!='TPCAEX' && udata.utype!='NREX' && udata.utype != 'AR' && udata.utype != 'RF' && udata.utype != 'ES'"
+                                    data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/common/cancellation" data-ng-class="{'disabledanchor' :udata.disableMenu}">Application for
+                                        Cancellation of Registration</a>
+                                </li>
+                                <li data-ng-show="udata && udata.role == 'login' && (udata.utype=='NR' || udata.regType=='CA') && udata.utype!='TPCAEX' && udata.utype!='NREX'" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/extnappln/business" data-ng-class="{'disabledanchor' :udata.disableMenu}">Application for Extension
+                                        of Registration period by Casual/Non Resident Taxable Person</a>
+                                </li>
+                                <li data-ng-show="udata && (udata.role == 'login' && udata.IS_MIGRATED == 'N') && (udata.utype=='TPCAEX' || udata.utype=='NREX')" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/revoke" data-ng-class="{'disabledanchor' :udata.disableMenu}">Application for Revocation
+                                        of Cancelled Registration</a>
+                                </li>
+                                <!--CR-29179A Changes Start-->
+                                <li data-ng-show="udata && udata.role == 'panLogin' && validSP && udata.appStatus == 'A'" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/specifiedpremises">Declaration
+                                        for Specified Premises</a>
+                                </li>
+                                <li data-ng-show="udata && udata.role == 'login' && (udata.utype =='TP' || udata.utype =='NT') && (!udata.regType || udata.regType == 'TP' || udata.regType == 'NT') && !udata.sezFlag && udata.appStatus == 'A'" data-ng-class="{'disabled' :udata.disableMenu}"
+                                    data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/specifiedpremises">Declaration
+                                        for Specified Premises</a>
+                                </li>
+                                <!--CR-29179A Changes End-->
+                                <!--CR-30528-A STart-->
+                                <li data-ng-show="udata && ( udata.role == 'login'  && udata.IS_MIGRATED == 'N') && udata.appStatus=='A' && (udata.optCatStatus && udata.optCatStatus == 'O') && (udata.regType != 'CO' && udata.regType != 'ID') && (udata.regType =='NT' || udata.regType=='CA'  || udata.utype=='TP')"
+                                    data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/optcatwdrwl/business" data-ng-class="{'disabledanchor' :udata.disableMenu}">Application for Withdrawal
+                                        from Rule 14A</a>
+                                </li>
+                                <!--CR-30528-A End-->
+                                <!--CR-33022 Start-->
+                                <li data-ng-show="(udata && !isMSR) && udata && udata.role == 'login' && udata.IS_MIGRATED == 'N' && udata.appStatus=='A' && (udata.regType != 'CO' && udata.regType != 'ID') && (udata.regType =='NT' || udata.regType=='CA'  || udata.utype=='TP')" data-ng-class="{'disabled' :udata.disableMenu}"
+                                    data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/rule14bPbiInitiation/business" data-ng-class="{'disabledanchor' :udata.disableMenu}">Selection of persons for Aadhaar Authentication under Rule 14B</a>
+                                </li>
+                                <!--CR-33022 End-->
+                            </ul>
+                        </li>
+                        <li class="has-sub" data-ng-show="udata && udata.role == 'login' && udata.utype != 'RF' && udata.utype != 'ES'" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/quicklinks/ledgers" data-ng-class="{'disabledanchor' : udata.disableMenu, 'dropdown-toggle' : !udata.disableMenu}">Ledgers</a>
+                            <div data-ng-class="{'disabledisplay' : udata.disableMenu && enableServices}">
+                                <ul data-ng-class="{'isubmenu leg post': udata && udata.utype!='O' ,'isubmenu leg oidr': udata && udata.utype=='O'}">
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_PAYMENTS_R1_URL}}/payment/auth/ledger/cashledger">Electronic
+                                            Cash Ledger</a>
+                                    </li>
+                                    <li data-ng-if="udata && ((udatasp.appStatus=='C' || udata.appStatus == 'A' ) && (udata.utype== 'NRCN'|| udata.regType== 'TP' || udata.utype== 'NR' ||  udata.regType== 'CO' || udata.regType== 'NT' || udata.regType== 'TPCO' || udata.regType== 'TPCOCN' || udata.regType== 'TPNTCN'))">
+                                        <a target="_self" data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/ledger/itcledger">Electronic
+                                            Credit Ledger</a>
+                                    </li>
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/ledger/taxledger">Electronic
+                                            Liability Register</a>
+                                    </li>
+                                    <li data-ng-hide="udata.utype == 'TC'">
+                                        <a data-ng-href="{{servers.GST_PAYMENTS_R1_URL}}/payment/auth/ledger/paymenttowardsdemand">Payment
+                                            towards Demand</a>
+                                    </li>
+                                    <li>
+                                        <a target="_self" data-ng-href="{{servers.GST_STATEMENTS_R1_URL}}/ledgersw/auth/ledgers/negliab">Negative
+                                            liability statement - Composition Taxpayers</a>
+                                    </li>
+                                    <!-- CR21773C -->
+                                    <li>
+                                        <a href="{{servers.GST_STATEMENTS_R1_URL}}/ledgersw/auth/ledgers/negliabreg">Negative
+                                            liability statement - Regular Taxpayers</a>
+                                    </li>
+                                    <!--CR-21773B : Addition of Electronic Credit Reversal and Re-claimed statement navigation link-->
+                                    <li data-ng-if="(udata.appStatus=='A' || udata.appStatus =='C') && (udata.regType == 'NT' || udata.regType == 'CA' || udata.regType == 'TP' || udata.regType == 'CO' || !!udata.sezFlag)">
+                                        <a target="_self" data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/ledger/revreclaimstmt">Electronic
+                                            Credit Reversal and Re-claimed Statement</a>
+                                    </li>
+                                    <!--CR26198-->
+                                    <li data-ng-if="(udata.appStatus=='A' || udata.appStatus =='C') && (udata.regType == 'NT' || udata.regType == 'CA' || udata.regType == 'TP' || udata.regType == 'CO' || !!udata.sezFlag)">
+                                        <a target="_self" data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/ledger/rcmliabldg">RCM
+                                            Liability/ITC Statement</a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </li>
+                        <li class="has-sub" data-ng-show="(udata && udata.role == 'panLogin') && (udata.utype != 'RF' && udata.utype != 'ES') && (udata.utype=='NR' || (udata.utype == 'TP' && udata.regType=='CA'))" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip"
+                            data-placement="top">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/quicklinks/ledgers" data-ng-class="{'disabledanchor' : udata.disableMenu, 'dropdown-toggle' : !udata.disableMenu}">Ledgers</a>
+                            <ul class="isubmenu leg post">
+                                <li>
+                                    <a data-ng-href="{{servers.GST_PAYMENTS_R1_URL}}/payment/ledger/cashledger">Electronic
+                                        Cash Ledger</a>
+                                </li>
+                            </ul>
+                        </li>
+
+                        <li class="has-sub" data-ng-show="udata && udata.role == 'login' && udata.utype != 'AR' && udata.utype != 'RF' && udata.utype != 'ES'" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                            <a data-ng-show="udata && udata.role == 'login'" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/quicklinks/returns" data-ng-class="{'disabledanchor' : udata.disableMenu, 'dropdown-toggle' : !udata.disableMenu}">Returns</a>
+                            <div data-ng-class="{'disabledisplay' : udata.disableMenu && enableServices}">
+                                <ul data-ng-class="{'isubmenu ret post': udata && udata.utype!='O' && udata.utype!='UN' ,'isubmenu ret  oidr': udata && udata.utype=='O','isubmenu ret  uinu': udata && udata.utype=='UN'}" data-ng-hide="udata.utype=='TR'">
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/dashboard">Returns
+                                            Dashboard</a>
+                                    </li>
+
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/efiledReturns">View
+                                            Filed Returns</a>
+                                    </li>
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/trackreturnstatus">Track
+                                            Return Status</a>
+                                    </li>
+                                    <li data-ng-if="udata.utype !== 'CO' && udata.utype!='TD' && udata.utype !== 'TS' && udata.utype !== 'O' && udata.utype !== 'UN' &&  udata.utype !='TPCAEX' && udata.utype !='NREX'">
+                                        <a data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/transition/trans1" target="_self">Transition Forms</a>
+                                    </li>
+                                    <li data-ng-hide="udata.utype=='UN' || udata.utype=='TD' || udata.utype == 'O' || udata.utype =='TPCAEX' || udata.utype =='NREX' ">
+                                        <a data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns2/auth/itcform/links">ITC
+                                            Forms</a>
+                                    </li>
+                                    <li data-ng-show="udata.regType=='CA' && udata.appStatus == 'E'">
+                                        <a data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/finalreturn">Final
+                                            Return</a>
+                                    </li>
+                                    <li data-ng-if="udata.utype == 'TP' && (udata.regType == 'NT' || udata.regType == 'CO'  || udata.regType == 'TP')">
+                                        <a target="_self" data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns2/auth/annualreturn">Annual
+                                            Return</a>
+                                    </li>
+                                    <li data-ng-if="(udata.utype == 'TP' && (udata.regType == 'NT' || udata.regType == 'CA' || udata.regType == 'CO' || udata.regType=='TP')) || (udata.utype == 'TPCAEX' && udata.regType == 'CA') || (udata.utype == 'O')">
+                                        <a target="_self" data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns2/auth/comptds">TDS and
+                                            TCS credit received </a>
+                                    </li>
+                                    <!--Comparison report CR 17153 - adding the link to landing page changes begin-->
+                                    <li data-ng-if="udata.utype == 'TP' && (udata.regType == 'NT' || udata.regType == 'CA' || udata.regType == 'CO' || udata.regType=='TP')">
+                                        <a data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/comparison">Tax
+                                            liabilities and ITC comparison</a>
+                                    </li>
+                                    <!--Comparison report CR 17153 - adding the link to landing page changes end-->
+                                    <!--Optin for Quarterly Return link CR- 18145-->
+                                    <li data-ng-if="udata.regType=='NT' || udata.regType=='TP'  || udata.regType =='CO'">
+                                        <a data-ng-click="manageProfile()">Opt-in for Quarterly Return</a>
+                                    </li>
+                                    <!--Optin for Quarterly Return link CR- 18145 End-->
+                                    <!-- CR-23810 Liability Mismatch Starts -->
+                                    <li data-ng-if="udata.regType == 'NT' || udata.regType == 'CA' || udata.regType == 'CO' || udata.regType=='TP' || udata.sezFlag">
+                                        <a target="_self" data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/returnComp">Return
+                                            Compliance</a>
+                                    </li>
+
+                                    <!-- CR 25787 IMS Dashboard-->
+                                    <li data-ng-if="udata && udata.role == 'login' && (udata.utype == 'TP'|| udata.utype == 'TPCAEX') && imsLinkEnable && (udata.regType == 'NT' ||  udata.regType=='CA'|| udata.regType == 'CO' || udata.regType=='TP' || udata.sezFlag)">
+                                        <a target="_self" data-ng-href="{{servers.GST_RETURNS_R1_URL}}/imsweb/auth/imsDashboard">Invoice
+                                            Management System (IMS) Dashboard</a>
+                                    </li>
+                                    <!-- CR 25787 IMS Dashboard-->
+
+                                    <!-- CR-23810 Liability Mismatch End -->
+                                    <!-- DO NOT REMOVE THIS CODE CR 25786 Credit Limit Check for High Risk Taxpayer Starts -->
+                                    <!-- <li
+                                data-ng-if="udata && udata.role == 'login' && udata.utype == 'TP' && (udata.regType == 'NT' || udata.regType == 'CA' || udata.regType == 'CO' || udata.regType=='TP' || udata.sezFlag)">
+                                    <a target="_self" data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/increasingcreditlimit/alreadyraisedreq">Application for increasing credit limit</a>
+                                </li> -->
+                                    <!-- DO NOT REMOVE THIS CODE CR 25786 Credit Limit Check for High Risk Taxpayer Ends  -->
+                                    <!-- CR26009 Changes -->
+
+                                    <!-- CR 26286 Application for Unbarring Returns starts -->
+                                    <li data-ng-if="udata && udata.role == 'login'">
+                                        <a target="_self" data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns2/auth/unbarringreturns/alreadyraisedreq">Application
+                                            for Unbarring Returns</a>
+                                    </li>
+                                    <!-- CR 26286 Application for Unbarring Returns ends  -->
+                                    <li data-toggle="tooltip" title="Only manufacturer of pan masala/tobacco products allowed to file." data-ng-if="udata && udata.role == 'login' && udata.isManufacturer == 'Y' && (udata.appStatus == 'C' || udata.appStatus == 'A') && udata.utype == 'TP' && (udata.regType == 'NT' || udata.regType == 'TP')">
+                                        <a target="_self" data-ng-href="{{servers.GST_SRM_R1_URL}}/srmweb/auth/srmsearch">SRM Forms
+                                            (Pan Masala/Tobacco)</a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </li>
+                        <li class="has-sub" data-ng-hide="(udata && isMSR) || udata.utype == 'RF' || udata.utype == 'ES'" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                            <a data-ng-show="(udata && udata.role == 'panLogin')" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/quicklinks/payments/trn" data-ng-class="{'disabledanchor' : udata.disableMenu, 'dropdown-toggle' : !udata.disableMenu}">Payments</a>
+                            <a data-ng-show="!udata" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/quicklinks/payments" data-ng-class="{'disabledanchor' : udata.disableMenu, 'dropdown-toggle' : !udata.disableMenu}">Payments</a>
+                            <a data-ng-show="udata && udata.role == 'login'" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/quicklinks/payments" data-ng-class="{'disabledanchor' : udata.disableMenu, 'dropdown-toggle' : !udata.disableMenu}">Payments</a>
+                            <div data-ng-class="{'disabledisplay' : udata.disableMenu && enableServices}">
+                                <ul class="isubmenu pay" data-ng-class="{'post': udata && udata.role == 'login'  && udata.utype!='O' && udata.utype!='UN' && udata.utype!='AR', 'ar': udata && udata.role == 'login' && udata.utype == 'AR', 'pan': udata && udata.role == 'panLogin' && udata.utype!='UN', 'oidr': udata && udata.utype=='O', 'uinu': udata && udata.utype=='UN' && udata.role == 'login','uinu pre': udata && udata.utype=='UN' &&  udata.role == 'panLogin'}">
+                                    <li>
+                                        <a data-ng-show="!udata" data-ng-href="{{servers.GST_PAYMENTS_R1_URL}}/payment/">Create Challan</a>
+                                        <a data-ng-show="udata && udata.role == 'login'" data-ng-href="{{servers.GST_PAYMENTS_R1_URL}}/payment/auth/">Create
+                                            Challan</a>
+                                        <a data-ng-show="(udata && udata.role == 'panLogin')" data-ng-href="{{servers.GST_PAYMENTS_R1_URL}}/payment/challanhistory">Challan
+                                            History</a>
+                                    </li>
+                                    <li data-ng-show="udata && udata.role == 'login' && udata.utype !='NREX'">
+                                        <a data-ng-href="{{servers.GST_PAYMENTS_R1_URL}}/payment/auth/savedchallan">Saved
+                                            Challans</a>
+                                    </li>
+                                    <li>
+                                        <a data-ng-show="udata && udata.role == 'login' && udata.utype !='NREX'" data-ng-href="{{servers.GST_PAYMENTS_R1_URL}}/payment/auth/challanhistory">Challan
+                                            History</a>
+                                        <a data-ng-show="!udata " data-ng-href="{{servers.GST_PAYMENTS_R1_URL}}/payment/trackpayment">Track
+                                            Payment Status</a>
+
+                                    </li>
+                                    <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin' ) && udata.utype!='TPCAEX' && udata.utype!='NREX' && udata.utype != 'AR'">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/litserv/auth/deferred/instalmentpayment">Application
+                                            for Deferred Payment/Payment in Instalments</a>
+                                    </li>
+                                    <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin' ) && udata.utype!='TPCAEX' && udata.utype!='NREX' && udata.utype != 'AR'">
+                                        <a data-ng-href="{{servers.GST_PAYMENTS_R1_URL}}/payment/auth/ledger/instalmentcalendar">Instalment
+                                            Calendar</a>
+                                    </li>
+                                    <li>
+                                        <a data-ng-show="!udata" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/grievance">Grievance
+                                            against Payment(GST PMT-07)</a>
+                                        <a data-ng-show="udata && udata.role == 'login'" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/grievance">Grievance
+                                            against Payment(GST PMT-07)</a>
+                                    </li>
+
+                                </ul>
+                            </div>
+
+                        </li>
+
+                        <li class="has-sub" data-ng-hide="(udata && isMSR)" data-ng-class="{'disabled' :udata.disableMenu && !enableServices}">
+                            <a data-ng-show="!udata" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/quicklinks/userservices" data-ng-class="{'disabledanchor' : udata.disableMenu, 'dropdown-toggle' : !udata.disableMenu}">User
+                                Services</a>
+                            <div data-ng-if="enableServices">
+                                <a data-ng-show="udata && (udata.role == 'login'||udata.role == 'panLogin')" data-ng-class="{'disabledanchor' : udata.disableMenu && !enableServices, 'dropdown-toggle' : !udata.disableMenu && !enableServices}" style='display: block;text-decoration: none;'>User Services</a>
+                            </div>
+                            <div data-ng-if="!enableServices">
+                                <a data-ng-show="udata && (udata.role == 'login'||udata.role == 'panLogin')" target="_self" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/quicklinks/userservices" data-ng-class="{'disabledanchor' : udata.disableMenu && !enableServices, 'dropdown-toggle' : !udata.disableMenu && !enableServices}"
+                                    style='display: block;text-decoration: none;'>User Services</a>
+                            </div>
+                            <ul class="isubmenu services" data-ng-class="{'services': !udata,'oth': udata && udata.role == 'login' && udata.utype != 'UN','isubmenu pay post': udata && udata.role == 'login' && udata.utype == 'O','isubmenu ar': udata && udata.role == 'login' && udata.utype == 'AR','isubmenu us uinu': udata  && udata.utype == 'UN' && udata.role == 'login','isubmenu us uinu pre': udata  && udata.utype == 'UN' && udata.role == 'panLogin', 'isubmenu us rf': udata  && udata.utype == 'RF','isubmenu us es': udata && udata.role == 'login' && udata.utype == 'ES'}">
+                                <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin' || udata.utype=='UN' || udata.utype=='O') && udata.utype!='ES'" data-ng-class="{'disabled' :udata.disableMenu && !enableServices}">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/savedapp" data-ng-class="{'disabledanchor' : udata.disableMenu && !enableServices}">My
+                                        Saved Applications</a>
+                                </li>
+                                <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin' ) && udata.utype!='ES'" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/litserv/auth/drc03register" data-ng-class="{'disabledanchor' : udata.disableMenu}">DRC-03 Register</a>
+                                </li>
+
+                                <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin' || udata.utype=='O')&& udata.utype!='ES' && udata.utype != 'AR'" data-ng-class="{'disabled' :udata.disableMenu && !enableServices}">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services2/auth/getlistofnotices" data-ng-class="{'disabledanchor' : udata.disableMenu && !enableServices}">Notices
+                                        / Intimations Issued</a>
+                                </li>
+                                <!-- CR-33022 start -->
+                                <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin') && udata.utype == 'TP' && (udata.regType == 'NT' || udata.regType == 'TP')">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/ecoconsentprocess">Consent for Rule 14B</a>
+                                </li>
+                                <!-- CR-33022 end -->
+                                <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin' ) && udata.utype!='ES'" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/litserv/auth/case/search" data-ng-class="{'disabledanchor' : udata.disableMenu}">My Applications</a>
+                                </li>
+                                <li data-ng-show="udata && (udata.role == 'login' || udata.utype=='UN' || udata.utype=='O') && udata.utype != 'AR' && udata.utype != 'ES'" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/certs" data-ng-class="{'disabledanchor' :udata.disableMenu}">View/Download
+                                        Certificates</a>
+                                </li>
+                                <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin' || udata.utype=='UN' || udata.utype=='O') && udata.utype != 'AR' && udata.utype != 'ES'" data-ng-class="{'disabled' :udata.disableMenu && !enableServices}">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/notices" data-ng-class="{'disabledanchor' : udata.disableMenu && !enableServices}">View
+                                        Notices and Orders</a>
+                                </li>
+                                <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin' || udata.utype=='UN' || udata.utype=='O') && udata.utype != 'AR'  && udata.utype!='ES'" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/submissions" data-ng-class="{'disabledanchor' :udata.disableMenu}">View My Submissions</a>
+                                </li>
+                                <li data-ng-show="udata && udata.role == 'panLogin' && udata.utype!='TR'" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/register/dsc" data-ng-class="{'disabledanchor' :udata.disableMenu}">Register / Update DSC</a>
+                                </li>
+                                <!-- <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin' || udata.utype=='UN' || udata.utype=='O')">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/contacts">Contacts</a>
+                                </li>
+                                
+                                <li ng-hide="udata && (udata.role == 'login' || udata.role == 'panLogin' || udata.utype=='UN' || udata.utype=='O')">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/contacts/">Contacts</a>
+                                </li>-->
+                                <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin' || udata.utype=='UN' || udata.utype=='O' ) && udata.utype!='TPCAEX' && udata.utype!='NREX'" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/searchhsnsac" data-ng-class="{'disabledanchor' :udata.disableMenu}">Search HSN Code</a>
+                                </li>
+                                <li ng-hide="udata && (udata.role == 'login' || udata.role == 'panLogin')" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/searchhsnsac" data-ng-class="{'disabledanchor' :udata.disableMenu}">Search HSN Code</a>
+                                </li>
+                                <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin' || udata.utype=='UN' || udata.utype=='O')" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/holiday" data-ng-class="{'disabledanchor' :udata.disableMenu}">Holiday List</a>
+                                </li>
+
+                                <li ng-hide="udata && (udata.role == 'login' || udata.role == 'panLogin')" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/holiday" data-ng-class="{'disabledanchor' :udata.disableMenu}">Holiday List</a>
+                                </li>
+                                <li data-ng-show="udata && udata.role == 'login' && udata.utype == 'AR' && udata.utype!='ES'" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/listoftaxpayer" data-ng-class="{'disabledanchor' :udata.disableMenu}">Search Taxpayer Opted In /
+                                        Out of Composition</a>
+                                </li>
+                                <!--<li ng-hide="udata && (udata.role == 'login' || udata.role == 'panLogin')">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/officeaddress/">Search Office Addresses</a>
+                                </li>-->
+                                <li ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin' || udata.utype=='UN' ||udata.utype=='O')" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/feedbackpost" data-ng-class="{'disabledanchor' :udata.disableMenu}">Feedback</a>
+                                </li>
+                                <!--<li ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin' || udata.utype=='UN' ||udata.utype=='O')">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/grievance">Grievance / Complaints</a>
+                                </li>-->
+
+                                <!-- <li data-ng-hide="udata && (udata.role == 'login' || udata.role == 'panLogin' || udata.utype== 'TPCAEX'|| udata.utype== 'NREX')">
+                               
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/advanceruling">Generate User Id for Advance Ruling</a>
+                                </li> -->
+                                <li data-ng-show="!udata" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/generateuid" data-ng-class="{'disabledanchor' :udata.disableMenu}">Generate User ID for
+                                        Unregistered Applicant</a>
+                                </li>
+                                <li data-ng-show="(udata && (udata.role == 'login' && udata.utype!='TPCAEX' && udata.utype!='NREX'  && udata.utype != 'AR'  && udata.utype != 'ES') && (udata.regType=='CO' || udata.regType=='ID' || udata.regType=='NT' || udata.regType=='TP'))" data-ng-class="{'disabled' :udata.disableMenu}"
+                                    data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services2/auth/getlutform" data-ng-class="{'disabledanchor' :udata.disableMenu}">Furnish Letter of
+                                        Undertaking (LUT)</a>
+                                </li>
+                                <li data-ng-show="(udata && (udata.role == 'login' && udata.utype!='TPCAEX' && udata.utype!='NREX'  && udata.utype != 'AR' && udata.utype != 'ES') && (udata.regType=='CO' || udata.regType=='ID' || udata.regType=='NT' || udata.regType=='TP'))" data-ng-class="{'disabled' :udata.disableMenu}"
+                                    data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/litserv/auth/case/search" data-ng-class="{'disabledanchor' :udata.disableMenu}">View My Submitted LUTs</a>
+                                </li>
+                                <li ng-hide="udata && udata.role == 'login'" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/locategstp" data-ng-class="{'disabledanchor' :udata.disableMenu}">Locate GST Practitioner
+                                        (GSTP)</a>
+                                </li>
+                                <li ng-show="udata && (udata.role == 'login' ||udata.utype=='O')" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/locategstp" data-ng-class="{'disabledanchor' :udata.disableMenu}">Locate GST Practitioner
+                                        (GSTP)</a>
+                                </li>
+                                <li ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin') && (udata.utype== 'TP' || udata.utype=='NR'||udata.utype== 'TD'||udata.utype== 'TS'||udata.utype== 'O' || udata.utype== 'TPCAEX'||udata.utype== 'NREX' || udata.utype=='AR' || udata.utype=='UN') "
+                                    data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/engdisenggstp" data-ng-class="{'disabledanchor' :udata.disableMenu}">Engage / Disengage GST
+                                        Practitioner (GSTP)</a>
+                                </li>
+                                <li data-ng-show="udata && (udata.regType=='TP' || udata.regType=='NT' || udata.regType=='CA') && udata.utype!='NREX'" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns2/auth/itc02/pendingactions" data-ng-class="{'disabledanchor' :udata.disableMenu}">ITC02-Pending for
+                                        action</a>
+                                </li>
+                                <li data-ng-show="udata && udata.utype != 'ES' && (udata.role == 'login' || udata.role == 'panLogin' || udata.utype=='O')" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/notices" data-ng-class="{'disabledanchor' :udata.disableMenu}">View Additional
+                                        Notices/Orders</a>
+                                </li>
+                                <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin' || udata.utype=='UN' || udata.utype=='O')" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/litserv/auth/api/case/hrng/get" data-ng-class="{'disabledanchor' :udata.disableMenu}">Cause List</a>
+                                </li>
+                                <li ng-hide="udata && (udata.role == 'login' || udata.role == 'panLogin' || udata.utype == 'AR')" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/litserv/case/hrng/get" data-ng-class="{'disabledanchor' :udata.disableMenu}">Cause List</a>
+                                </li>
+                                <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin') && (!udata.regType || (udata.regType != 'TD' && udata.regType != 'TC' )) && udata.utype!='O' && udata.utype != 'NR' && udata.utype!='ES'" data-ng-class="{'disabled' :udata.disableMenu}"
+                                    data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_CC_R1_URL}}/cchannel/auth/viewnotification" data-ng-class="{'disabledanchor' :udata.disableMenu}">Communication Between
+                                        Taxpayers</a>
+                                </li>
+                                <li data-ng-if="(udata.utype == 'TP' || udata.utype == 'TPCAEX') && (udata.regType == 'NT' || udata.regType == 'CA' || udata.regType == 'CO' || udata.regType=='TP') || udatasp.appStatus == 'SP'" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip"
+                                    data-placement="top">
+                                    <a target="_self" data-ng-href="{{servers.GST_USRMSTRS_URL}}/usrmstrweb/auth/product" data-ng-class="{'disabledanchor' :udata.disableMenu}">My
+                                        Masters</a>
+                                </li>
+                                <li data-ng-show="udata && udata.utype != 'ES' &&(udata.role == 'login' || udata.role == 'panLogin' || udata.utype == 'ES')" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/boe/search" data-ng-class="{'disabledanchor' :udata.disableMenu}">Search BoE</a>
+                                </li>
+                                <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin' )" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/litserv/ar/postordersearch" data-ng-class="{'disabledanchor' :udata.disableMenu}">Search Advance Ruling</a>
+                                </li>
+                                <li data-ng-show="!udata" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/litserv/ar/ordersearch" data-ng-class="{'disabledanchor' :udata.disableMenu}">Search Advance Ruling</a>
+                                </li>
+
+
+                                <!-- CR-23369 -->
+                                <li data-placement="top" data-ng-show="udata && udata.role == 'login' && udata.utype == 'TS'">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/eidsturnovertable" data-ng-class="{'disabledanchor' :udata.disableMenu}">View turnover of enrolment
+                                        IDs</a>
+                                </li>
+                                <li data-placement="top" data-ng-show="udata && udata.role == 'login' && udata.utype == 'ES'">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/suppliesbyecodetails" data-ng-class="{'disabledanchor' :udata.disableMenu}">
+                                        <span>Supplies reported by e-commerce operators (ECOs) and</span>
+                                        <br>
+                                        <span style="padding-left:1.5rem;">Annual Turnover details</span></a>
+                                </li>
+                                <!-- CR-22814A -->
+                                <li data-ng-show="udata && udata.utype != 'ES' && (udata.role == 'login') && (udatasp.appStatus == 'C' || udata.appStatus == 'A') && udata.utype!='TR' && udata.utype != 'TD' && udata.utype != 'TS' && udata.utype != 'NR' && udata.utype != 'NREX' && udata.utype!='UN' && udata.utype!='O' && udata.utype != 'AR' && udata.utype != 'RF' && udata.regType!='ID' && udata.regType!='CO' && udata.regType!='CA' || (!!udata.sezFlag && (udatasp.appStatus == 'C' || udata.appStatus == 'A'))"
+                                    data-ng-class="{'disabled' :udata.disableMenu && !enableServices}" data-placement="top">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/litserv/auth/viewpmt03a" data-ng-class="{'disabledanchor' :udata.disableMenu}">View PMT-03A</a>
+                                </li>
+
+                                <!-- CR-23964 | CR-25826 -->
+                                <li data-ng-show="udata && !udata.sezFlag && (udata.appStatus == 'A' || udata.appStatus == 'C') && (udata.role == 'login' || udata.role == 'panLogin' ) && (['NT','CO','CA','TP'].indexOf(udata.regType)>=0) " data-placement="top">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/gta" data-ng-class="{'disabledanchor' :udata.disableMenu}">GTA (Goods Transport
+                                        Agencies)</a>
+                                </li>
+
+                                <!-- CR-23637 -->
+                                <li data-placement="top">
+                                    <a data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin' ) && udata.utype!='ES'" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/verifyRfn" data-ng-class="{'disabledanchor' :udata.disableMenu}">Verify RFN</a>
+                                    <a data-ng-show="!udata" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/verifyRfn" data-ng-class="{'disabledanchor' :udata.disableMenu}">Verify RFN</a>
+                                </li>
+
+                            </ul>
+                        </li>
+
+                        <li class="has-sub" data-ng-hide="(udata && isMSR ) || udata.utype=='AR' || udata.utype == 'ES'" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                            <a data-ng-show="udata && udata.role == 'login'" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/quicklinks/refunds" data-ng-class="{'disabledanchor' : udata.disableMenu, 'dropdown-toggle' : !udata.disableMenu}">Refunds</a>
+                            <a data-ng-show="udata && udata.role == 'panLogin'" data-ng-class="{'disabledanchor' : udata.disableMenu, 'dropdown-toggle' : !udata.disableMenu}">Refunds</a>
+                            <a data-ng-show="!udata" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/quicklinks/refunds" data-ng-class="{'disabledanchor' : udata.disableMenu, 'dropdown-toggle' : !udata.disableMenu}">Refunds</a>
+                            <div data-ng-class="{'disabledisplay' : udata.disableMenu && enableServices}">
+                                <ul class="isubmenu ref" data-ng-class="{'isubmenu ref ntp': udata && udata.utype!='UN','isubmenu ref uinu': udata && udata.utype=='UN','isubmenu ref rf': udata && udata.utype == 'RF'}">
+                                    <li class="has-sub" data-ng-show="udata && udata.role == 'login'">
+                                        <a data-ng-href="{{servers.GST_REFUNDS_R1_URL}}/refunds/auth/refunddashboard">Application
+                                            for Refund</a>
+                                    </li>
+                                    <li class="has-sub" data-ng-show="udata && udata.role == 'login' && udata.utype !== 'RF'">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/litserv/auth/clainRfndInfo">Refund
+                                            pre-application form</a>
+                                    </li>
+                                    <li class="has-sub" data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin')">
+                                        <a data-ng-href="{{servers.GST_REFUNDS_R1_URL}}/refunds/auth/savedapplication">My
+                                            Saved/Filed Applications</a>
+                                    </li>
+                                    <li class="has-sub">
+                                        <a data-ng-show="udata && udata.role == 'login'" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/trackstatus">Track
+                                            Application Status</a>
+                                        <a data-ng-show="!udata" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/trackstatus">Track
+                                            Application Status</a>
+                                    </li>
+                                    <li class="has-sub" data-ng-show="udata && udata.role == 'login' && (udata.regType=='TP' || udata.regType=='NT' || udata.regType=='CA') && udata.utype!='ES'">
+                                        <a data-ng-href="{{servers.GST_REFUNDS_R1_URL}}/refunds/auth/trackInvStatus">Track
+                                            status of invoice data to be shared with ICEGATE</a>
+                                    </li>
+                                    <li class="has-sub" data-ng-show="udata && udata.role == 'login'">
+                                        <a data-ng-href="{{servers.GST_REFUNDS_R1_URL}}/refunds/auth/intmtRfdNotReceived">Intimation
+                                            on account of Refund not received</a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </li>
+                        <li class="has-sub" data-ng-hide="(udata && isMSR ) || udata.utype == 'RF' || udata.utype == 'ES'" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/ewaybill/ewaybillsystem" data-ng-class="{'disabledanchor' : udata.disableMenu}">e-Way Bill System</a>
+                        </li>
+                        <li class="has-sub" data-ng-hide="(udata && isMSR ) || udata.utype == 'ES'" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                            <a data-ng-show="udata && udata.role == 'login'" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/trackstatus" data-ng-class="{'disabledanchor' : udata.disableMenu}">Track Application Status</a>
+                            <a data-ng-show="!udata" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/trackstatus" data-ng-class="{'disabledanchor' : udata.disableMenu}">Track Application Status</a>
+                            <a data-ng-show="(udata && udata.role == 'panLogin')" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/trackstatus/trn" data-ng-class="{'disabledanchor' : udata.disableMenu}">Track
+                                Application Status</a>
+
+
+                        </li>
+                    </ul>
+                </li>
+                <li class="dropdown drpdwn menuList" data-ng-hide="isMSR && udata" data-ng-class="{'active': servers.NAV_COMPONENT == 'gstlaw', 'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                    <a ng-attr-target="{{(servers.STATIC_WEB === true) ? undefined : '_blank'}}" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/gstlaw/gstlawlist">GST Law </a>
+                    <!--     <ul class="dropdown-menu smenu not" role="menu" data-ng-show="udata && udata.role == 'login'">
+                       <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/acts">Acts</a>
+                        </li>
+						  <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/rules">Rules</a>
+                        </li>
+                        <li class="has-sub">
+                            <a ng-show="(udata && udata.utype!='O')" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/notifications">Notifications</a>
+                            <a ng-show="(udata && udata.utype!='O')" ng-attr-target="{{(servers.STATIC_WEB === true) ? undefined : '_blank'}}" data-ng-href="http://www.cbec.gov.in/htdocs-cbec/gst/index" >Notifications</a>
+                        </li>
+                        <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/circulars">Circulars</a>
+                        </li>
+                        <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/amendments">Amendments</a>
+                        </li>
+                        <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/pressreleases">Press Release</a>
+                        </li>
+
+                    </ul> -->
+
+                    <!--                     <ul class="dropdown-menu smenu not" role="menu" ng-hide="udata && udata.role == 'login'">
+                    <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/acts">Acts</a>
+                        </li>
+						<li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/rules">Rules</a>
+                        </li>
+                        <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/notifications">Notifications</a>
+                            <a ng-attr-target="{{(servers.STATIC_WEB === true) ? undefined : '_blank'}}" data-ng-href="http://www.cbec.gov.in/htdocs-cbec/gst/index" >Notifications</a>
+                        </li>
+                        <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/circulars">Circulars</a>
+                        </li>
+                        <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/amendments">Amendments</a>
+                        </li>
+                        <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/pressreleases">Press Release</a>
+                        </li>
+
+                    </ul> -->
+                </li>
+                <!-- <li class="dropdown drpdwn" data-ng-class="{'active': servers.NAV_COMPONENT == 'acts'}">
+                    <a data-ng-href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-expanded="false">Acts & Rules <span class="caret"></span></a>
+                    <ul class="dropdown-menu smenu act" role="menu" data-ng-show="udata && udata.role == 'login'">
+                        <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/acts">Acts</a>
+                        </li>
+                        <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/rules">Rules</a>
+                        </li>
+                    </ul>
+                    
+                    <ul class="dropdown-menu smenu act" role="menu" ng-hide="udata && udata.role == 'login'">
+                        <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/acts">Acts</a>
+                        </li>
+                        <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/rules">Rules</a>
+                        </li>
+                    </ul>
+                </li>-->
+                <li class="has-sub drpdwn menuList" data-ng-hide="isMSR && udata" data-ng-class="{'active': servers.NAV_COMPONENT == 'downloads', 'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                    <a data-ng-href="#" data-ng-class="{'disabledanchor' : udata.disableMenu, 'dropdown-toggle' : !udata.disableMenu}" data-toggle="dropdown" role="button" aria-expanded="false">
+                        Downloads <span class="caret"></span>
+                    </a>
+                    <ul class="dropdown-menu smenu down pre" role="menu">
+                        <li class="has-sub">
+                            <a>Offline Tools</a>
+                            <ul class="isubmenu down">
+
+                                <li>
+                                    <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/returns">Returns Offline
+                                        Tool</a>
+                                </li>
+                                <li>
+                                    <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/gstr2b">Matching Offline
+                                        Tool</a>
+                                </li>
+                                <li>
+                                    <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/trans1b">Tran-1 Offline
+                                        Tools</a>
+                                </li>
+                                <li>
+                                    <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/trans2">Tran-2 Offline
+                                        Tools</a>
+                                </li>
+                                <li>
+                                    <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/gstr3b">GSTR3B Offline
+                                        Utility</a>
+                                </li>
+
+                                <li>
+                                    <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/itc01">ITC01 Offline
+                                        Tool</a>
+                                </li>
+                                <li>
+                                    <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/itc03">ITC03 Offline
+                                        Tool</a>
+                                </li>
+                                <li>
+                                    <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/itc04">ITC04 Offline
+                                        Tool</a>
+                                </li>
+                                <li>
+                                    <a data-ng-href="{{servers.GST_TUTORIAL_R1_URL}}/downloads/advancerulingtaxpayer.zip">GST
+                                        ARA 01 - Application for Advance Ruling</a>
+                                </li>
+                                <li>
+                                    <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/gstr4/offline">GSTR-4
+                                        Offline Tool (Quarterly filing)</a>
+                                </li>
+
+                                <li>
+                                    <a data-ng-href="{{servers.GST_TUTORIAL_R1_URL}}/offlineutilities/returns/GSTR_6_Offline_Utility.zip">GSTR
+                                        6 Offline Tool With Amendments</a>
+                                </li>
+                                <li>
+                                    <a data-ng-href="{{servers.GST_TUTORIAL_R1_URL}}/offlineutilities/returns/GSTR_11_Offline_Utility.zip">GSTR
+                                        11 Offline Tool</a>
+                                </li>
+                                <li>
+                                    <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/gstr7">GSTR7 Offline
+                                        Utility</a>
+                                </li>
+                                <li>
+                                    <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/gstr8">GSTR8 Offline
+                                        Tool</a>
+                                </li>
+                                <li>
+                                    <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/srm1">SRM-I Offline
+                                        Tool</a>
+                                </li>
+                                <li>
+                                    <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/srm2">SRM-II Offline
+                                        Tool</a>
+                                </li>
+                                <li>
+                                    <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/gstr10">GSTR10 Offline
+                                        Tool</a>
+                                </li>
+                                <li>
+                                    <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/gstr9">GSTR-9 Offline
+                                        Tool</a>
+                                </li>
+                                <li>
+                                    <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/gstr9a">GSTR-9A Offline
+                                        Tool</a>
+                                </li>
+                                <li>
+                                    <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/gstr9c">GSTR-9C Offline
+                                        Tool</a>
+
+                                </li>
+                                <li>
+                                    <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/gstr4x">GSTR-4 Offline Tool
+                                        (Annual)</a>
+                                </li>
+                                <li>
+                                    <a data-ng-href="{{servers.GST_TUTORIAL_R1_URL}}/downloads/drc22AOffline.zip">GST
+                                        DRC-22A - Application for Objection to Provisional Attachment Order</a>
+                                </li>
+                                <li>
+                                    <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/ims">IMS Offline Tool</a>
+                                </li>
+                                <li>
+                                    <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/gstr2x">TDS & TCS Credit
+                                        Received Offline Tool</a>
+                                </li>
+                                <li>
+                                    <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/gstr5a">GSTR-5A Offline Tool</a>
+                                </li>
+                            </ul>
+                        </li>
+                        <li class="has-sub" data-ng-if="(udata && udata.role == 'login' && udata.appStatus == 'A' && (udata.utype =='TP' || udata.utype =='NT') && showLink)">
+                            <a data-ng-click="msmeSoftwarePopup()">Accounting and Billing Software</a></li>
+                        <!-- CR-23151-C -->
+                        <li ng-if="!udata || udata.utype=='ES'" class="has-sub">
+                            <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/gststatistics">GST Statistics</a>
+                        </li>
+                    </ul>
+                </li>
+                <li class="dropdown drpdwn menuList" data-ng-hide="isMSR && udata" data-ng-class="{'active': servers.NAV_COMPONENT == 'searchtaxpayer', 'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                    <a data-ng-href="#" data-ng-class="{'disabledanchor' : udata.disableMenu, 'dropdown-toggle' : !udata.disableMenu}" data-toggle="dropdown" role="button" aria-expanded="false">Search Taxpayer <span
+                            class="caret"></span></a>
+                    <ul class="dropdown-menu smenu searchtxp" data-ng-class="{'post' : udata && udata.role == 'login' && udata.utype != 'AR', 'ar': udata && udata.role == 'login' && udata.utype == 'AR'}" role="menu" data-ng-show="udata && udata.role == 'login'">
+                        <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/searchtp">Search by
+                                GSTIN/UIN</a>
+                        </li>
+                        <!-- Search by Pan-->
+                        <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/searchtpbypan">Search by
+                                PAN</a>
+                        </li>
+                        <!-- Search by Pan-->
+                        <!-- Search by Temporary Id-->
+                        <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/searchsmregtp">Search
+                                Temporary ID</a>
+                        </li>
+                        <!-- Search by Temporary Id-->
+                        <!-- <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/track-provisional-id-status">Search Migrated Taxpayer</a>
+                        </li> -->
+                        <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/listoftaxpayer">Search
+                                Composition Taxpayer</a>
+                        </li>
+
+                    </ul>
+
+                    <ul class="dropdown-menu smenu searchtxp" role="menu" ng-hide="udata && udata.role == 'login'">
+                        <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/searchtp">Search by GSTIN/UIN</a>
+                        </li>
+                        <!-- Search by Pan-->
+                        <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/searchtpbypan">Search by PAN</a>
+                        </li>
+                        <!-- Search by Pan-->
+                        <!-- Search by Temporary Id-->
+                        <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/searchsmregtp">Search Temporary
+                                ID</a>
+                        </li>
+                        <!-- Search by Temporary Id-->
+                        <!-- <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/track-provisional-id-status">Search Migrated Taxpayer</a>
+                        </li> -->
+                        <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/listoftaxpayer">Search Composition
+                                Taxpayer</a>
+                        </li>
+                    </ul>
+                </li>
+
+                <li class="menuList" data-ng-class="{'active': servers.NAV_COMPONENT == 'help', 'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                    <a role="button" aria-expanded="false" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/HelpandTaxpayer/HelpandTaxpayerfacilities">Help
+                        and Taxpayer Facilities</a>
+                </li>
+                <li class="dropdown drpdwn menuList" data-ng-hide="isMSR && udata" data-ng-class="{'active': servers.NAV_COMPONENT == 'einvoice', 'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                    <a data-ng-href="{{servers.GST_EINVOICE_URL}}/einvoice/dashboard">e-Invoice</a>
+                </li>
+                <li class="dropdown drpdwn menuList" data-ng-class="{'active': servers.NAV_COMPONENT == 'advisories', 'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/advisory/advisoryandreleases">News and
+                        Updates</a>
+                </li>
+                <li class="mnav" data-ng-show="!udata || udata.role == undefined"><a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration"> Register</a></li>
+                <li class="mnav" data-ng-show="!udata || udata.role == undefined"><a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/login" data-ng-click="clearPostPP()">Login</a></li>
+                <li class="mnav" data-ng-show="udata.role =='login' || udata.role == 'panLogin'"><a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/myprofile">MyProfile</a></li>
+                <li class="mnav" data-ng-show="udata.role =='login' || udata.role == 'panLogin'"><a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/logout" data-ng-click="clearPostPP()">Logout</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+<nav class="navbar navbar-default" data-ng-if="(udata.appStatus == 'C')">
+    <div class="container">
+        <div id="main" class="navbar-collapse collapse">
+            <ul class="nav navbar-nav" link="">
+                <li class="menuList" data-ng-class="{'active': ['dashboard','home'].indexOf(servers.NAV_COMPONENT) > -1, 'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                    <a data-ng-show="udata && udata.role == 'login' && (udata.utype != 'TD' && udata.type !='TS')" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/dashboard">Dashboard</a>
+                    <a data-ng-show="udata && udata.role == 'login' && (udata.utype == 'TD' || udata.type =='TS')" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/dashboard" data-ng-click="showPostPP()">Dashboard</a>
+                    <a class="nav_home" data-ng-show="!udata || udata.role == undefined" data-ng-href="{{servers.GST_CONTENT_R1_URL}}/">Home</a>
+                </li>
+                <li class="dropdown drpdwn menuList" data-ng-class="{'active': servers.NAV_COMPONENT == 'services', 'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                    <a data-ng-href="#" data-ng-class="{'disabledanchor' : udata.disableMenu, 'dropdown-toggle' : !udata.disableMenu}" data-toggle="dropdown" role="button" aria-expanded="false">Services <span
+                            class="caret"></span></a>
+                    <ul class="dropdown-menu smenu" role="menu">
+                        <li class="has-sub">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/quicklinks/registration">Registration</a>
+                            <ul class="isubmenu serv">
+                                <li data-ng-hide="udata.utype=='UN'">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/clarifications">Application
+                                        for Filing Clarifications</a>
+                                </li>
+                                <!-----cr 24843-->
+                                <li data-ng-show="udata && (udata.role == 'login')&& (udata.utype=='TP' || udata.regType=='NT' || udata.regType=='ID' || udata.regType=='CA' || udata.regType=='CO') && (udata.isGeocoding == 'Y')">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/geocode">
+                                        Geocoding Business Addresses</a>
+                                </li>
+                                <!-----cr 24843 ends-------->
+                                <li data-ng-hide="udata && (udata.utype=='NR' || udata.utype=='TD' || udata.utype=='TS' || udata.utype=='O' || udata.utype=='UN')">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/amend/noncore/business">Amendment
+                                        of Registration Non - Core Fields</a>
+                                </li>
+                                <li data-ng-show="udata && udata.role == 'login' && (udata.utype=='NR' || udata.utype=='TD' || udata.utype=='TS' || udata.utype=='O')">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/comnamend/noncore/basicdtls">Amendment
+                                        of Registration Non - Core Fields</a>
+                                </li>
+                                <li data-ng-show="udata && udata.role == 'login' && udata.utype=='UN'">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/amend/uin/noncore/authsign">Amendment
+                                        of Registration Non - Core Fields</a>
+                                </li>
+                                <li data-ng-show="udata && udata.role == 'login'">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/appstatus">Track
+                                        Application Status</a>
+                                </li>
+                                <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin' ) && udata.IS_MIGRATED == 'Y' && udata.sumotoCanStatus == 'SC' && udata.jkmig != 'Y' && udata.utype!='TR' && udata.utype!='UN' && udata.utype!='TC'">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/revoke">Application
+                                        for Revocation of Cancelled Registration</a>
+                                </li>
+                                <li data-ng-show="udata && (udata.role == 'login'  || udata.role == 'panLogin') && udata.IS_MIGRATED == 'N' && udata.utype!='TR' && udata.sumotoCanStatus == 'SC' && udata.jkmig != 'Y' && udata.utype!='UN' && udata.utype!='TC'">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/revoke">Application
+                                        for Revocation of Cancelled Registration</a>
+                                </li>
+                                <!--CR 29179A Changes Start-->
+                                <li data-ng-show="udata && udata.role == 'panLogin' && validSP">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/specifiedpremises">Declaration
+                                        for Specified Premises</a>
+                                </li>
+                                <li data-ng-show="udata && udata.role == 'login' && (udata.utype =='TP' || udata.utype =='NT') && (!udata.regType || udata.regType == 'TP' || udata.regType == 'NT') && !udata.sezFlag">
+                                    <a data-ng-href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/specifiedpremises">Declaration
+                                        for Specified Premises</a>
+                                </li>
+                                <!--CR 29179A Changes End-->
+                            </ul>
+                        </li>
+                        <li class="has-sub" data-ng-show="udata && udata.role == 'login'">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/quicklinks/ledgers">Ledgers</a>
+                            <ul data-ng-class="{'isubmenu leg post': udata && udata.utype!='O' ,'isubmenu leg oidr': udata && udata.utype=='O'}">
+                                <li>
+                                    <a data-ng-href="{{servers.GST_PAYMENTS_R1_URL}}/payment/auth/ledger/cashledger">Electronic
+                                        Cash Ledger</a>
+                                </li>
+                                <li data-ng-if="udata && (udata.utype== 'NRCN'|| udata.regType== 'TP' || udata.utype== 'NR' || udata.regType== 'CO' || udata.regType== 'NT' || udata.regType== 'TPCO' || udata.regType== 'TPCOCN' || udata.regType== 'TPNTCN')">
+                                    <a target="_self" data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/ledger/itcledger">Electronic
+                                        Credit Ledger</a>
+                                </li>
+                                <li>
+                                    <a data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/ledger/taxledger">Electronic
+                                        Liability Register</a>
+                                </li>
+                                <li data-ng-hide="udata.utype == 'TC'">
+                                    <a data-ng-href="{{servers.GST_PAYMENTS_R1_URL}}/payment/auth/ledger/paymenttowardsdemand">Payment
+                                        towards Demand</a>
+                                </li>
+                                <li data-ng-if="udata.utype == 'TP' && (udata.regType == 'NT' || udata.regType == 'CA' || udata.regType == 'CO' || udata.regType=='TP')">
+                                    <a target="_self" data-ng-href="{{servers.GST_STATEMENTS_R1_URL}}/ledgersw/auth/ledgers/negliab">Negative
+                                        liability statement - Composition Taxpayers</a>
+                                </li>
+
+                                <!-- CR21773C -->
+                                <li>
+                                    <a href="{{servers.GST_STATEMENTS_R1_URL}}/ledgersw/auth/ledgers/negliabreg">Negative
+                                        liability statement - Regular Taxpayers</a>
+                                </li>
+                                <!--CR-21773B : Addition of Electronic Credit Reversal and Re-claimed statement navigation link-->
+                                <li data-ng-if="(udata.appStatus=='A' || udata.appStatus =='C') && (udata.regType == 'NT' || udata.regType == 'CA' || udata.regType == 'TP' || udata.regType == 'CO' || !!udata.sezFlag)">
+                                    <a target="_self" data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/ledger/revreclaimstmt">Electronic
+                                        Credit Reversal and Re-claimed Statement</a>
+                                </li>
+                                <!--CR26198-->
+                                <li data-ng-if="(udata.appStatus=='A' || udata.appStatus =='C') && (udata.regType == 'NT' || udata.regType == 'CA' || udata.regType == 'TP' || udata.regType == 'CO' || !!udata.sezFlag)">
+                                    <a target="_self" data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/ledger/rcmliabldg">RCM
+                                        Liability/ITC Statement</a>
+                                </li>
+
+
+                            </ul>
+                        </li>
+                        <li class="has-sub" data-ng-show="udata && !isMSR && udata.role == 'login'">
+                            <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/quicklinks/returns">Returns</a>
+                            <ul data-ng-class="{'isubmenu ret post': udata && udata.utype!='O' && udata.utype!='UN' ,'isubmenu ret  oidr': udata && udata.utype=='O','isubmenu serv': udata && udata.utype=='UN'}" data-ng-hide="udata.utype=='TR'">
+                                <li>
+                                    <a data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/dashboard">Returns
+                                        Dashboard</a>
+
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/efiledReturns">View
+                                        Filed Returns</a>
+                                    </li>
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/trackreturnstatus">Track
+                                        Return Status</a>
+                                    </li>
+                                    <li data-ng-if="udata.utype !== 'CO' && udata.utype !== 'TS'">
+                                        <a data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/transition/trans1" target="_self">Transition Forms</a>
+                                    </li>
+                                    <!-- commenting as it is not mentioned in fo-matrix and a defect is raised on Suomoto cancellation filing clarifications-->
+
+                                    <li data-ng-hide="udata.utype=='UN'">
+                                        <a data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns2/auth/itcform/links">ITC
+                                        Forms</a>
+                                    </li>
+                                    <li data-ng-show="(udata.utype=='TP' || udata.utype=='NT' || udata.regType=='CA') && udata.regType!='CO' && udata.regType!='ID' && ((udatasp.appStatus !='SP' && udatasp.appStatus !='C') || (udatasp.appStatus =='SP' && udata.showFinalReturn && udata.showFinalReturn === true) || (udatasp.appStatus =='C' && udata.showFinalReturn !== false))">
+                                        <a data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/finalreturn">Final
+                                        Return</a>
+                                    </li>
+                                    <li data-ng-if="udata.utype == 'TP' && (udata.regType == 'NT' || udata.regType == 'CO'  || udata.regType == 'TP')">
+                                        <a target="_self" data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns2/auth/annualreturn">Annual
+                                        Return</a>
+                                    </li>
+                                    <li data-ng-if="(udata.utype == 'TP' && (udata.regType == 'NT' || udata.regType == 'CA' || udata.regType == 'CO' || udata.regType=='TP')) || (udata.utype == 'TPCAEX' && udata.regType == 'CA') || (udata.utype == 'O')">
+                                        <a target="_self" data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns2/auth/comptds">TDS and TCS
+                                        credit received </a>
+                                    </li>
+                                    <!--Comparison report CR 17153 - adding the link to landing page changes begin-->
+                                    <li data-ng-if="udata.utype == 'TP' && (udata.regType == 'NT' || udata.regType == 'CA' || udata.regType == 'CO' || udata.regType=='TP')">
+                                        <a data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/comparison">Tax
+                                        liabilities and ITC comparison</a>
+                                    </li>
+                                    <!--Comparison report CR 17153 - adding the link to landing page changes end-->
+                                    <!--Optin for Quarterly Return link CR- 18145-->
+                                    <li data-ng-if="udata.regType=='NT' || udata.regType=='TP'  || udata.regType =='CO'">
+                                        <a data-ng-click="manageProfile()">Opt-in for Quarterly Return</a>
+                                    </li>
+                                    <!--Optin for Quarterly Return link CR- 18145 End-->
+                                    <!-- CR-23810 Liability Mismatch Starts -->
+                                    <li data-ng-if="udata.regType == 'NT' || udata.regType == 'CA' || udata.regType == 'CO' || udata.regType=='TP' || udata.sezFlag">
+                                        <a target="_self" data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/returnComp">Return
+                                        Compliance</a>
+                                    </li>
+
+                                    <!-- CR 25787 IMS Dashboard-->
+                                    <li data-ng-if="udata && udata.role == 'login' && (udata.utype == 'TP' || udata.utype == 'TPCAEX') && imsLinkEnable && (udata.regType == 'NT' ||  udata.regType=='CA'|| udata.regType == 'CO' || udata.regType=='TP' || udata.sezFlag)">
+                                        <a target="_self" data-ng-href="{{servers.GST_RETURNS_R1_URL}}/imsweb/auth/imsDashboard">Invoice
+                                        Management System (IMS) Dashboard</a>
+                                    </li>
+                                    <!-- CR 25787 IMS Dashboard-->
+
+                                    <!-- CR 26286 Application for Unbarring Returns starts -->
+                                    <li data-ng-if="udata && udata.role == 'login'">
+                                        <a target="_self" data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns2/auth/unbarringreturns/alreadyraisedreq">Application
+                                        for Unbarring Returns</a>
+                                    </li>
+                                    <!-- CR 26286 Application for Unbarring Returns ends  -->
+
+                                    <!-- CR-23810 Liability Mismatch End -->
+                                    <!-- DO NOT REMOVE THIS CODE - CR 25786 Credit Limit Check for High Risk Taxpayer Starts -->
+                                    <!-- <li
+                                data-ng-if="udata && udata.role == 'login' && udata.utype == 'TP' && (udata.regType == 'NT' || udata.regType == 'CA' || udata.regType == 'CO' || udata.regType=='TP' || udata.sezFlag)">
+                                    <a target="_self" data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/increasingcreditlimit/alreadyraisedreq">Application for increasing credit limit</a>
+                                </li> -->
+                                    <!-- DO NOT REMOVE THIS CODE - CR 25786 Credit Limit Check for High Risk Taxpayer Ends  -->
+                                    <!-- CR26009 Changes -->
+                                    <li data-toggle="tooltip" title="Only manufacturer of pan masala/tobacco products allowed to file." data-ng-if="udata && udata.role == 'login' && udata.isManufacturer == 'Y' && (udata.appStatus == 'C' || udata.appStatus == 'A') && udata.utype == 'TP' && (udata.regType == 'NT' || udata.regType == 'TP')">
+                                        <a target="_self" data-ng-href="{{servers.GST_SRM_R1_URL}}/srmweb/auth/srmsearch">SRM Forms (Pan
+                                        Masala/Tobacco)</a>
+                                    </li>
+                            </ul>
+                            </li>
+                            <li class="has-sub" data-ng-hide="udata && isMSR">
+                                <a data-ng-show="(udata && udata.role == 'panLogin')" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/quicklinks/payments/trn">Payments</a>
+                                <a data-ng-show="!udata" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/quicklinks/payments">Payments</a>
+                                <a data-ng-show="udata && udata.role == 'login'" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/quicklinks/payments">Payments</a>
+                                <ul class="isubmenu pay" data-ng-class="{'post': udata && udata.role == 'login'  && udata.utype!='O' && udata.utype!='UN', 'pan': udata && udata.role == 'panLogin', 'oidr': udata && udata.utype=='O', 'isubmenu pay postuinpay': udata && udata.utype=='UN'}">
+                                    <li>
+                                        <a data-ng-show="udata && udata.role == 'login'" data-ng-href="{{servers.GST_PAYMENTS_R1_URL}}/payment/auth/">Create Challan</a>
+                                    </li>
+                                    <li>
+                                        <a data-ng-show="udata && udata.role == 'login'" data-ng-href="{{servers.GST_PAYMENTS_R1_URL}}/payment/auth/challanhistory">Challan
+                                        History</a>
+                                    </li>
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_PAYMENTS_R1_URL}}/payment/trackpayment">Track Payment
+                                        Status</a>
+                                    </li>
+                                    <li data-ng-show="udata && udata.role == 'login'">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/litserv/auth/deferred/instalmentpayment">Application
+                                        for Deferred Payment/Payment in Instalments</a>
+                                    </li>
+                                    <li data-ng-show="udata && udata.role == 'login'">
+                                        <a data-ng-href="{{servers.GST_PAYMENTS_R1_URL}}/payment/auth/ledger/instalmentcalendar">Instalment
+                                        Calendar</a>
+                                    </li>
+                                    <li>
+                                        <a data-ng-show="!udata" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/grievance">Grievance
+                                        against Payment(GST PMT-07)</a>
+                                        <a data-ng-show="udata && udata.role == 'login'" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/grievance">Grievance
+                                        against Payment(GST PMT-07)</a>
+                                    </li>
+                                </ul>
+
+                            </li>
+
+                            <li class="has-sub" data-ng-hide="udata && isMSR">
+                                <a data-ng-show="udata && udata.role == 'login'" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/quicklinks/userservices">User
+                                Services</a>
+                                <ul class="isubmenu services" data-ng-class="{'services': !udata,'oth': udata && udata.role == 'login' && udata.utype != 'UN','isubmenu services post': (udata && udata.role == 'panLogin' || udata && udata.role == 'login' && udata.utype == 'O'),'isubmenu pay postuin': (udata  && udata.utype == 'UN'),'isubmenu us rf': (udata  && udata.utype == 'RF')}">
+                                    <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin') && udata.utype!='TR'">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/savedapp">My Saved
+                                        Applications</a>
+                                    </li>
+                                    <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin' ) && udata.utype!='ES'" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/litserv/auth/drc03register" data-ng-class="{'disabledanchor' : udata.disableMenu}">DRC-03 Register</a>
+                                    </li>
+                                    <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin' )">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/litserv/auth/case/search">My
+                                        Applications</a>
+                                    </li>
+                                    <li data-ng-show="udata && (udata.role == 'login')">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/certs">View/Download
+                                        Certificates</a>
+                                    </li>
+                                    <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin')">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/notices">View Notices
+                                        and Orders</a>
+                                    </li>
+                                    <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin' || udata.utype=='O' || udata.utype == 'UN') ">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/notices">View
+                                        Additional Notices/Orders</a>
+                                    </li>
+                                    <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin') && udata.utype!='TR'">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/submissions">View My
+                                        Submissions</a>
+                                    </li>
+                                    <!-- <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin')">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/contacts">Contacts</a>
+                                </li>
+                               li ng-hide="udata && (udata.role == 'login' || udata.role == 'panLogin')">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/contacts/">Contacts</a>
+                                </li>
+                                
+                                <li ng-hide="udata && (udata.role == 'login' || udata.role == 'panLogin')">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/contacts/">Contacts</a>
+                                </li>-->
+                                    <li data-ng-show="udata && (udata.role == 'login')">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/searchhsnsac">Search
+                                        HSN Code</a>
+                                    </li>
+                                    <li ng-hide="udata && (udata.role == 'login' || udata.role == 'panLogin')">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/searchhsnsac">Search HSN
+                                        Code</a>
+                                    </li>
+                                    <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin')">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/holiday">Holiday
+                                        List</a>
+                                    </li>
+                                    <li ng-hide="udata && (udata.role == 'login' || udata.role == 'panLogin')">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/holiday">Holiday List</a>
+                                    </li>
+                                    <li ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin')">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/feedbackpost">Feedback</a>
+                                    </li>
+                                    <li ng-hide="udata && (udata.role == 'login' || udata.role == 'panLogin' || udata.utype!='O')">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/feedback/">Feedback</a>
+                                    </li>
+                                    <!-- <<li ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin')">
+                                    <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/grievance">Grievance / Complaints</a>
+                                </li>-->
+                                    <li ng-hide="udata && (udata.role == 'login' || udata.utype=='TR' || udata.utype!='UN')">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/locategstp">Locate GST
+                                        Practitioner (GSTP)</a>
+                                    </li>
+                                    <li ng-show="udata && (udata.role == 'login')">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/locategstp">Locate
+                                        GST Practitioner (GSTP)</a>
+                                    </li>
+                                    <li ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin') && (udata.utype=='O' || udata.utype=='TR' || udata.utype== 'TP' || udata.utype=='NR'||udata.utype== 'TD'|| udata.utype== 'TS')">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/engdisenggstp">Engage
+                                        / Disengage GST Practitioner (GSTP)</a>
+                                    </li>
+                                    <li data-ng-show="udata && udata.regType=='TP' || udata.regType=='NT' || udata.regType=='CA' && udata.utype!='NREX'">
+                                        <a data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns2/auth/itc02/pendingactions">ITC02-Pending
+                                        for action</a>
+                                    </li>
+                                    <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin' || udata.utype=='UN' || udata.utype=='O') && udata.utype != 'AR'">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/litserv/auth/api/case/hrng/get">Cause
+                                        List</a>
+                                    </li>
+                                    <li ng-hide="udata && (udata.role == 'login' || udata.role == 'panLogin') || udata.utype == 'AR'">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/litserv/case/hrng/get">Cause
+                                        List</a>
+                                    </li>
+                                    <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin')">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/listoftaxpayer/">Search
+                                        Taxpayer Opted In / Out of Composition</a>
+                                    </li>
+                                    <li ng-hide="udata && (udata.role == 'login' || udata.role == 'panLogin')">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/listoftaxpayer/">Search
+                                        Taxpayer Opted In / Out of Composition</a>
+                                    </li>
+                                    <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin') && (!udata.regType || (udata.regType != 'TD' && udata.regType != 'TC' )) && udata.utype!='O' && udata.utype != 'NR'">
+                                        <a data-ng-href="{{servers.GST_CC_R1_URL}}/cchannel/auth/viewnotification">Communication
+                                        Between Taxpayers</a>
+                                    </li>
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_RETURNS_R1_URL}}/returns/auth/boe/search">Search
+                                        BoE</a>
+                                    </li>
+                                    <li data-ng-if="udata && (udata.role == 'login' || udata.role == 'panLogin') &&(udata.utype == 'TP' || udata.utype == 'TPCAEX') && (udata.regType == 'NT' || udata.regType == 'CA' || udata.regType == 'CO' || udata.regType=='TP')">
+                                        <a target="_self" data-ng-href="{{servers.GST_USRMSTRS_URL}}/usrmstrweb/auth/product">My
+                                        Masters</a>
+                                    </li>
+                                    <!-- CR-23369 -->
+                                    <li data-placement="top" data-ng-show="udata && udata.role == 'login' && udata.utype == 'TS'">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/eidsturnovertable" data-ng-class="{'disabledanchor' :udata.disableMenu}">View turnover of enrolment
+                                        IDs</a>
+                                    </li>
+                                    <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin' )" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/litserv/ar/postordersearch" data-ng-class="{'disabledanchor' :udata.disableMenu}">Search Advance Ruling</a>
+                                    </li>
+                                    <li data-ng-show="!udata" data-ng-class="{'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/litserv/ar/ordersearch" data-ng-class="{'disabledanchor' :udata.disableMenu}">Search Advance Ruling</a>
+                                    </li>
+
+                                    <!-- CR25982 -->
+                                    <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin')">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services2/auth/getlistofnotices">Notices
+                                        / Intimations Issued </a>
+                                    </li>
+                                    <!-- CR-22814A -->
+                                    <!-- CR-33022 start -->
+                                    <li data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin') && udata.utype == 'TP' && (udata.regType == 'NT' || udata.regType == 'TP')">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/ecoconsentprocess">Consent for Rule 14B</a>
+                                    </li>
+                                    <!-- CR-33022 end -->
+                                    <li data-ng-show="udata && (udata.role == 'login') && (udatasp.appStatus == 'C' || udata.appStatus == 'A') && udata.utype!='TR' && udata.utype != 'TD' && udata.utype != 'TS' && udata.utype != 'NR' && udata.utype != 'NREX' && udata.utype!='UN' && udata.utype!='O' && udata.utype != 'ES' && udata.utype != 'AR' && udata.utype != 'RF' && udata.regType!='ID' && udata.regType!='CO' && udata.regType!='CA' || (!!udata.sezFlag && (udatasp.appStatus == 'C' || udata.appStatus == 'A'))"
+                                        data-ng-class="{'disabled' :udata.disableMenu && !enableServices}" data-placement="top">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/litserv/auth/viewpmt03a" data-ng-class="{'disabledanchor' :udata.disableMenu}">View PMT-03A</a>
+                                    </li>
+
+                                    <!-- CR-23964 | CR-25826 -->
+                                    <li data-ng-show="udata && !udata.sezFlag && (udata.appStatus == 'A' || udata.appStatus == 'C') && (udata.role == 'login' || udata.role == 'panLogin' ) && (['NT','CO','CA','TP'].indexOf(udata.regType)>=0) " data-placement="top">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/gta" data-ng-class="{'disabledanchor' :udata.disableMenu}">GTA (Goods Transport
+                                        Agencies)</a>
+                                    </li>
+
+                                    <!-- CR-23637 -->
+                                    <li data-placement="top">
+                                        <a data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin' ) " data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/verifyRfn" data-ng-class="{'disabledanchor' :udata.disableMenu}">Verify RFN</a>
+                                        <a data-ng-show="!udata" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/verifyRfn" data-ng-class="{'disabledanchor' :udata.disableMenu}">Verify RFN</a>
+                                    </li>
+
+                                </ul>
+                            </li>
+                            <!--  <li class="has-sub" data-ng-hide="udata.utype=='UN'"> -->
+                            <li class="has-sub" data-ng-hide="(udata && isMSR)">
+                                <a data-ng-show="udata && udata.role == 'login'" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/quicklinks/refunds">Refunds</a>
+                                <a data-ng-show="udata && udata.role == 'panLogin'">Refunds</a>
+                                <a data-ng-show="!udata" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/quicklinks/refunds">Refunds</a>
+                                <ul class="isubmenu ref" data-ng-class="{'isubmenu ref ntp': udata && udata.utype!='UN','isubmenu ref uin': udata && udata.utype=='UN','isubmenu ref rf': udata && udata.utype == 'RF'}">
+                                    <li class="has-sub" data-ng-show="udata && udata.role == 'login'">
+                                        <a data-ng-href="{{servers.GST_REFUNDS_R1_URL}}/refunds/auth/refunddashboard">Application
+                                        for Refund</a>
+                                    </li>
+                                    <li class="has-sub" data-ng-show="udata && udata.role == 'login' && udata.utype !== 'RF' && udata.utype !== 'ES'">
+                                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/litserv/auth/clainRfndInfo">Refund
+                                        pre-application form</a>
+                                    </li>
+                                    <li class="has-sub" data-ng-show="udata && (udata.role == 'login' || udata.role == 'panLogin')">
+                                        <a data-ng-href="{{servers.GST_REFUNDS_R1_URL}}/refunds/auth/savedapplication">My
+                                        Saved/Filed Applications</a>
+                                    </li>
+                                    <li class="has-sub">
+                                        <a data-ng-show="udata && udata.role == 'login'" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/trackstatus">Track
+                                        Application Status</a>
+                                        <a data-ng-show="!udata" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/trackstatus">Track
+                                        Application Status</a>
+                                    </li>
+                                    <li class="has-sub" data-ng-show="udata && udata.role == 'login' && (udata.regType=='TP' || udata.regType=='NT' || udata.regType=='CA')">
+                                        <a data-ng-href="{{servers.GST_REFUNDS_R1_URL}}/refunds/auth/trackInvStatus">Track
+                                        status of invoice data to be shared with ICEGATE</a>
+                                    </li>
+                                    <li class="has-sub" data-ng-show="udata && udata.role == 'login'">
+                                        <a data-ng-href="{{servers.GST_REFUNDS_R1_URL}}/refunds/auth/intmtRfdNotReceived">Intimation
+                                        on account of Refund not received</a>
+                                    </li>
+                                </ul>
+                            </li>
+                            <li class="has-sub">
+                                <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/ewaybill/ewaybillsystem">e-Way
+                                Bill System</a>
+                            </li>
+                            <li class="has-sub">
+                                <a data-ng-show="udata && !isMSR &&  udata.role == 'login'" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/trackstatus">Track
+                                Application Status</a>
+                                <a data-ng-show="!udata && !isMSR" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/trackstatus">Track Application
+                                Status</a>
+                                <a data-ng-show="(udata && !isMSR && udata.role == 'panLogin')" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/trackstatus/trn">Track
+                                Application Status</a>
+
+
+                            </li>
+                    </ul>
+                    </li>
+                    <li class="dropdown drpdwn menuList" data-ng-class="{'active': servers.NAV_COMPONENT == 'gstlaw', 'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/gstlaw/gstlawlist">GST Law </a>
+                    </li>
+                    <li class="has-sub drpdwn menuList" data-ng-hide="isMSR && udata" data-ng-class="{'active': servers.NAV_COMPONENT == 'downloads', 'disabled' :udata.disableMenu}" ng-hide="udata && udata.role == 'login'" data-toggle="tooltip" data-placement="top">
+                        <a data-ng-href="#" data-ng-class="{'disabledanchor' : udata.disableMenu, 'dropdown-toggle' : !udata.disableMenu}" data-toggle="dropdown" role="button" aria-expanded="false">
+                        Downloads <span class="caret"></span>
+                    </a>
+                        <ul class="dropdown-menu smenu down pre" role="menu">
+                            <li class="has-sub">
+                                <a>Offline Tools</a>
+                                <ul class="isubmenu down">
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/returns">Returns Offline
+                                        Tool</a>
+                                    </li>
+
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/trans1b">Tran-1 Offline
+                                        Tools</a>
+                                    </li>
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/trans2">Tran-2 Offline
+                                        Tools</a>
+                                    </li>
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/gstr3b">GSTR3B Offline
+                                        Utility</a>
+                                    </li>
+
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/itc01">ITC01 Offline
+                                        Tool</a>
+                                    </li>
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/itc04">ITC04 Offline
+                                        Tool</a>
+                                    </li>
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_TUTORIAL_R1_URL}}/downloads/advancerulingtaxpayer.zip">GST
+                                        ARA 01 - Application for Advance Ruling</a>
+                                    </li>
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/gstr4/offline">GSTR-4
+                                        Offline Tool (Quarterly filing)</a>
+                                    </li>
+
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_TUTORIAL_R1_URL}}/offlineutilities/returns/GSTR_6_Offline_Utility.zip">GSTR
+                                        6 Offline Tool With Amendments</a>
+                                    </li>
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_TUTORIAL_R1_URL}}/offlineutilities/returns/GSTR_11_Offline_Utility.zip">GSTR
+                                        11 Offline Tool</a>
+                                    </li>
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/gstr8">GSTR8 Offline
+                                        Tool</a>
+                                    </li>
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/srm1">SRM-I Offline
+                                        Tool</a>
+                                    </li>
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/srm2">SRM-II Offline
+                                        Tool</a>
+                                    </li>
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/gstr4x">GSTR-4 Offline Tool
+                                        (Annual)</a>
+                                    </li>
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_TUTORIAL_R1_URL}}/downloads/drc22AOffline.zip">GST
+                                        DRC-22A - Application for Objection to Provisional Attachment Order</a>
+                                    </li>
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/ims">IMS Offline Tool</a>
+                                    </li>
+                                    <li>
+                                        <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/gstr5a">GSTR-5A Offline Tool</a>
+                                    </li>
+                                </ul>
+                            </li>
+                            <li ng-if="!udata" class="has-sub">
+                                <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/download/gststatistics">GST Statistics</a>
+                            </li>
+                        </ul>
+                    </li>
+                    <li class="dropdown drpdwn menuList" data-ng-class="{'active': servers.NAV_COMPONENT == 'searchtaxpayer', 'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                        <a data-ng-href="#" data-ng-class="{'disabledanchor' : udata.disableMenu, 'dropdown-toggle' : !udata.disableMenu}" data-toggle="dropdown" role="button" aria-expanded="false">Search Taxpayer <span
+                            class="caret"></span></a>
+                        <ul class="dropdown-menu smenu searchtxp post" role="menu" data-ng-show="udata && udata.role == 'login'">
+                            <li class="has-sub">
+                                <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/searchtp">Search by
+                                GSTIN/UIN</a>
+                            </li>
+                            <!--uncommenting the link because defect is raised for Application for sumomoto cancellation-->
+                            <!-- Search by Pan-->
+                            <li class="has-sub">
+                                <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/searchtpbypan">Search by
+                                PAN</a>
+                            </li>
+                            <!-- Search by Pan-->
+                            <!-- Search by Temporary Id-->
+                            <li class="has-sub">
+                                <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/searchsmregtp">Search
+                                Temporary ID</a>
+                            </li>
+                            <!-- Search by Temporary Id-->
+                            <li class="has-sub">
+                                <a data-ng-if="udatasp.appStatus!='SP' && udatasp.appStatus!='C'" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/track-provisional-id-status">Search
+                                Migrated Taxpayer</a>
+                                <a data-ng-if="udatasp.appStatus=='SP' || udatasp.appStatus=='C'" data-ng-click="smtwarningPopup()">Search Migrated Taxpayer</a>
+                            </li>
+                            <li class="has-sub">
+                                <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/listoftaxpayer">Search
+                                Composition Taxpayer</a>
+                            </li>
+                        </ul>
+                    </li>
+                    <li class="menuList" data-ng-class="{'active': servers.NAV_COMPONENT == 'help', 'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                        <a role="button" aria-expanded="false" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/HelpandTaxpayer/HelpandTaxpayerfacilities">Help
+                        and Taxpayer Facilities</a>
+                    </li>
+                    <li class="dropdown drpdwn menuList" data-ng-class="{'active': servers.NAV_COMPONENT == 'einvoice', 'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                        <a data-ng-href="{{servers.GST_EINVOICE_URL}}/einvoice/dashboard">e-Invoice</a>
+                    </li>
+                    <li class="dropdown drpdwn menuList" data-ng-class="{'active': servers.NAV_COMPONENT == 'advisories', 'disabled' :udata.disableMenu}" data-toggle="tooltip" data-placement="top">
+                        <a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/advisory/advisoryandreleases">News and
+                        Updates</a>
+                    </li>
+                    <li class="mnav" data-ng-show="!udata || udata.role == undefined"><a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/login" data-ng-click="clearPostPP()">Login</a></li>
+                    <li class="mnav" data-ng-show="udata.role =='login' || udata.role == 'panLogin'"><a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/myprofile">MyProfile</a></li>
+                    <li class="mnav" data-ng-show="udata.role =='login' || udata.role == 'panLogin'"><a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/logout" data-ng-click="clearPostPP()">Logout</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>

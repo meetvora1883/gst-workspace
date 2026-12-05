@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title>Goods & Services Tax (GST) | Access Denied</title>
+    <base href="/services/">
+    <link rel="icon" href="//www.gst.gov.in/favicon.ico">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="keywords" content="Access Denied" />
+    <meta name="description" content="" />
+    <link rel="stylesheet" href="//static.gst.gov.in/uiassets/css/fwk/fa-bootstrap1.0.css">
+    <link rel="stylesheet" href="//static.gst.gov.in/uiassets/css/app1.1.css" title="app-css" />
+</head>
+
+<body ng-app="myApp">
+    <div data-ng-controller="headerCtrl">
+        <ng-include src="'/pages/common/header.html'"></ng-include>
+        <ng-include src="'/pages/common/menu.html'"></ng-include>
+    </div>
+    <div class="content-wrapper">
+        <div class="dimmer-holder">
+            <div id="dimmer"></div>
+        </div>
+        <div class="container">
+            <div class="row">
+                <div class="col-xs-12">
+                    <ol class="breadcrumb">
+                        <li><a href="//www.gst.gov.in/">Home</a></li>
+                    </ol>
+                </div>
+            </div>
+            <div class="mypage">
+                <div class="content-pane">
+                    <div class="row">
+                        <div class="col-sm-offset-3 col-sm-6 col-xs-12">
+                            <div class="ui-card pg-center">
+                                <div class="ui-card-icon">
+                                    <p>
+                                        <i class="fa fa-lock"></i>
+                                    </p>
+                                </div>
+                                <div class="ui-card-text">
+                                    <h4>Access Denied!</h4>
+                                    <p>Your session is expired or you don't have permission to access the requested page. Click <a target="_self" href="//services.gst.gov.in/services/login" data-ng-click="clearPostPP()"> here</a> to Login.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <footer class="ng-cloak" ng-controller="footerCtrl">
+        <div class="expbtn">
+            <i ng-click="fexpand()" ng-class="{'fa-angle-up': expanded, 'fa-angle-down': !expanded}" class="fa" title="Expand/Collapse Footer"></i>
+        </div>
+        <div class="ifooter " id="demo">
+            <ng-include src="'/pages/common/footer.html'">Loading...</ng-include>
+        </div>
+    </footer>
+    <div title="Scroll to Top" class="back-to-top">
+        <i class="fa fa-angle-up"></i>
+        <p>Top</p>
+    </div>
+    <script src="//static.gst.gov.in/uiassets/javascripts/fwk/script.min.js"></script>
+    <script src="//static.gst.gov.in/uiassets/javascripts/fwk/uiscriptsupgrd.js"></script>
+    <script src="//static.gst.gov.in/uiassets/javascripts/fwk/datepicker.min.1.4.js"></script>
+    <script src="//static.gst.gov.in/uiassets/js/common/common1.3.js"></script>
+    <script src="//static.gst.gov.in/uiassets/javascripts/fwk/angular-all1.0.js"></script>
+    <script src="//static.gst.gov.in/uiassets/js/common/directives2.0.js"></script>
+    <script>
+        var server_urls = {
+            "GST_CONTENT_R1_URL": "//www.gst.gov.in",
+            "GST_SERVICES_R1_URL": "//services.gst.gov.in",
+            "SERVICES_STATIC_URL": "//static.gst.gov.in",
+            "GST_REGISTRATION_R1_URL": "//reg.gst.gov.in",
+            "GST_TUTORIAL_R1_URL": "//tutorial.gst.gov.in",
+            "GST_STATIC_R1_URL": "//static.gst.gov.in",
+            "GST_PAYMENTS_R1_URL": "//payment.gst.gov.in",
+            "GST_RETURNS_R1_URL": "//return.gst.gov.in",
+            "GST_REFUNDS_R1_URL": "//refund.gst.gov.in",
+            "GST_STATEMENTS_R1_URL": "//statement.gst.gov.in",
+            "REFUNDS_STATIC_URL": "//refundstatic.gst.gov.in",
+            "NAV_COMPONENT": "home",
+            "GST_NEWRET_STATIC_URL": "//dashret.gst.gov.in",
+            "NEW_RETURNS_DASHBOARD": "dashboard.gst.gov.in",
+            "LAST_UPDATED_DATE": "13-11-2026",
+            "GST_USRMSTRS_URL": "//usermaster.gst.gov.in",
+            "GST_SRM_R1_URL": "//srm.gst.gov.in",
+            "GST_EINVOICE_URL": "//einvoice.gst.gov.in",
+            "ENABLE_EINVOICE_DASHBOARD": "True",
+            "GST_CC_R1_URL": "//prodcc.gst.gov.in",
+            "IMS_LIVE_DT": "102024",
+            "IMSDASH_LIVE_DT": "2024-10-15"
+        }
+        $().setServers(server_urls);
+        $().setConstant('IMS_LIVE_DT', "102024");
+        $().setConstant('IMSDASH_LIVE_DT', "2024-10-15");
+    </script>
+</body>
+
+</html>

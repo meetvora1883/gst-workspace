@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title>Goods & Service Tax (GST) | User Dashboard</title>
+    <base href="/returns/">
+    <link rel="icon" href="//www.gst.gov.in/favicon.ico">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="keywords" content="User Dashboard" />
+    <meta name="description" content="Goods And Services Tax" />
+    <link rel="stylesheet" href="//static.gst.gov.in/uiassets/css/fwk/bootstrap1.0.css">
+    <link rel="stylesheet" href="//static.gst.gov.in/uiassets/css/fwk/font-awesome.4.7.min.css">
+    <link rel="stylesheet" href="//static.gst.gov.in/uiassets/css/app1.1.css" title="app-css" />
+    <link rel="stylesheet" href="//www.gst.gov.in/uiassets/css/fwk/datepicker1.0.css">
+</head>
+
+<body>
+    <div data-ng-controller="headerCtrl">
+        <ng-include src="'/pages/common/header.html'"></ng-include>
+        <ng-include src="'/pages/common/menu.html'"></ng-include>
+    </div>
+    <div class="content-wrapper ng-cloak fade-ng-cloak">
+        <div class="dimmer-holder">
+            <div id="dimmer"></div>
+        </div>
+        <div class="container">
+            <div class="mypage">
+                <div class="row" data-ng-controller="transctrl" data-ng-init="init('returns')">
+                    <div class="col-xs-10">
+                        <div data-breadcrumb path="//services.gst.gov.in/services/auth/dashboard" name="Dashboard"></div>
+                    </div>
+                    <div class="col-xs-2">
+                        <div class="lang dropdown">
+                            <span class="dropdown-toggle" data-toggle="dropdown" data-ng-bind="selectedLang" data-ng-cloak></span>
+                            <ul class="dropdown-menu lang-dpdwn">
+                                <li data-ng-repeat="language in languages">
+                                    <a data-ng-click="selectLang(language.cd)" data-ng-bind="language.nm"></a>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div data-ng-controller="mainctrl" ng-view></div>
+            </div>
+        </div>
+    </div>
+    <footer class="ng-cloak" ng-controller="footerCtrl">
+        <div class="expbtn">
+            <i ng-click="fexpand()" ng-class="{'fa-angle-up': expanded, 'fa-angle-down': !expanded}" class="fa" title="Expand/Collapse Footer"></i>
+        </div>
+        <div class="ifooter " id="demo">
+            <ng-include src="'//return.gst.gov.in/pages/common/footer.html'">Loading...</ng-include>
+        </div>
+    </footer>
+    <div title="Scroll to Top" class="back-to-top">
+        <i class="fa fa-angle-up"></i>
+        <p>Top</p>
+    </div>
+    <script src="//static.gst.gov.in/uiassets/javascripts/fwk/script.min.js"></script>
+    <script src="//static.gst.gov.in/uiassets/javascripts/fwk/uiscripts.js"></script>
+    <script src="//static.gst.gov.in/uiassets/javascripts/fwk/datepicker.min.1.4.js"></script>
+    <script src="//static.gst.gov.in/uiassets/js/common/common1.2.js"></script>
+    <script src="//static.gst.gov.in/uiassets/javascripts/fwk/angular-all.js"></script>
+    <script src="//static.gst.gov.in/uiassets/javascripts/fwk/pdfmake.min.1.2.js"></script>
+    <script src="//static.gst.gov.in/uiassets/javascripts/fwk/vfs_fonts.js"></script>
+    <script>
+        var server_urls = {
+            "GST_CONTENT_R1_URL": "//www.gst.gov.in",
+            "GST_SERVICES_R1_URL": "//services.gst.gov.in",
+            "GST_REGISTRATION_R1_URL": "//reg.gst.gov.in",
+            "GST_TUTORIAL_R1_URL": "//tutorial.gst.gov.in",
+            "GST_STATIC_R1_URL": "//static.gst.gov.in",
+            "GST_PAYMENTS_R1_URL": "//payment.gst.gov.in",
+            "GST_RETURNS_R1_URL": "//return.gst.gov.in",
+            "GST_RETURNS_R1A_URL": "//gstr1a.gst.gov.in",
+            "GST_REFUNDS_R1_URL": "//refund.gst.gov.in",
+            "REFUNDS_STATIC_URL": "//refundstatic.gst.gov.in",
+            "GST_STATEMENTS_R1_URL": "//statement.gst.gov.in",
+            "RETURNS_STATIC_R1_URL": "//returnstatic.gst.gov.in",
+            "LAST_UPDATED_DATE": "29-10-2026",
+            "GST_NEWRET_STATIC_URL": "//dashret.gst.gov.in",
+            "NEW_RETURNS_DASHBOARD": "dashboard.gst.gov.in",
+            "GSTR1_SUMMARY_START_DT": "01-07-2020",
+            "IS_GSTR2B_LIVE": "true",
+            "GSTR2B3B_SUMM_STR_DT": "01-10-2020",
+            "RTN_PROFILE_QOQ_SQ": "012021",
+            "GSTR2B3B_REL2_STRPRD": "01-11-2020",
+            "R2B_R3B_AUTO_POPULATED_FLAG": "Y",
+            "GSTR2B3B_ENABLE_REL3": "false",
+            "GST_CC_R1_URL": "//prodcc.gst.gov.in",
+            "GSTR2B3B_REL3_STRPRD": "01-12-2021",
+            "GSTR2B_R3B_UPWARD_PERC": "0|0.0000000000000001|0|0",
+            "GSTR2B_R3B_DOWNWARD_PERC": "0.0000000000000001|0|0.0000000000000001|0.0000000000000001",
+            "GSTR1_SUMMARY_START_PRD_Q": "01-01-2021",
+            "R1_R3B_AUTO_POPULATED_FLAG_Q": "Y",
+            "GSTR3B_AUTO_POPULATION_PRD_Q": "01-01-2021",
+            "GSTR1_R3B_NIL_ELIGIBLE_FLAG_Q": "N",
+            "GSTR1_R3B_NIL_ELIGIBLE_RTNPRD_Q": "01-01-2030",
+            "GSTR1_R3B_VALIDATION_R3_FLAG_Q": "Y",
+            "GSTR1_R3B_VALIDATION_R3_RTNPRD_Q": "01-12-2022",
+            "IS_GSTR2BQ3BQ_LIVE": "true",
+            "GSTR2BQ3BQ_SUMM_STR_DT": "01-01-2021",
+            "GSTR2BQ3BQ_REL2_STRPRD": "01-01-2021",
+            "R2BQ_R3BQ_AUTO_POPULATED_FLAG": "Y",
+            "GSTR2BQ3BQ_ENABLE_REL3": "N",
+            "GST_EINVOICE_URL": "//einvoice.gst.gov.in",
+            "ENABLE_EINVOICE_DASHBOARD": "True",
+            "GSTR2BQ3BQ_REL3_STRPRD": "01-04-2022",
+            "GSTR2BQ_R3BQ_UPWARD_PERC": "0|0.0000000000000001|0|0",
+            "GSTR2BQ_R3BQ_DOWNWARD_PERC": "0.0000000000000001|0|0.0000000000000001|0.0000000000000001",
+            "GSTR3B_SYS_INT_IMPL_LIVE": "Y",
+            "GST_SRM_R1_URL": "//srm.gst.gov.in",
+            "GST_USRMSTRS_URL": "//usermaster.gst.gov.in",
+            "LTF_UC_PRD": "062021",
+            "SETL_1_06_STRT_PRD": "082022",
+            "R3B_NEGLIAB_LIVEPRD": "012023",
+            "RTN_REV_RCLM_LIVEDT_MD": "2023-08-31|W|082023|2023-08-01",
+            "RTN_RCM_LIVEDT_MD": "2024-08-24|W|082024|2024-08-01",
+            "R1_NEW_ECO_STRT_PRD": "012024",
+            "R1_NEW_ECOA_STRT_PRD": "022024",
+            "RTN_R3B_LOCK": "Y",
+            "RTN_3_2_VLDTN_RMV": "112025",
+            "ITC_RCM_MODES": "W|W|W",
+            "ITCREV_START_PRD": "092024",
+            "RTN_R3B_TBL3_NEGLIAB_LIVEPRD": "092024",
+            "IMS_LIVE_DT": "102024",
+            "IMSDASH_LIVE_DT": "2024-10-15",
+            "IMS_TEST": "N",
+            "B2CL_CONFIG": {
+                "gstr1": {
+                    "b2cl_min_val": 100000,
+                    "live_prd": "082024"
+                },
+                "gstr5": {
+                    "b2cl_min_val": 100000,
+                    "live_prd": "082024"
+                }
+            },
+            "RTN_REV_RCLM_OB_DETL": "2024-10-31|2024-11-30|3",
+            "RTN_RCM_OB_DETL": "2024-10-31|2024-11-30|15",
+            "GSTR1A_DECL_LIVE_PRD": "072025",
+        }
+        $().setServers(server_urls);
+        $().setConstant('COMP_REPORT_FLAG', "Y");
+        var returns = {
+            "RTN_PRD": "092026",
+            "isGstp": ""
+        }
+        $().setConstant('returns', returns);
+        $().setConstant('SETL_1_06_STRT_PRD', "082022");
+        $().setConstant('IS_CHALLAN_REASON_ENABLED', "true");
+        $().setConstant('ECO_SUP_STRT_PRD', "072022");
+        $().setConstant('R3B_NEGLIAB_LIVEPRD', "012023");
+        $().setConstant('ITCREV_START_PRD', "092024");
+        $().setConstant('R1_NEW_ECO_STRT_PRD', "012024");
+        $().setConstant('R1_NEW_ECOA_STRT_PRD', "022024");
+        $().setConstant('RTN_R3B_TBL3_NEGLIAB_LIVEPRD', "092024");
+        $().setConstant('IMS_LIVE_DT', "102024");
+        $().setConstant('IMSDASH_LIVE_DT', "2024-10-15");
+        $().setConstant('GSTR1A_START_DATE', "01-07-2024");
+        $().setConstant('IMS_TEST', "N");
+    </script>
+    <script>
+        $script('//static.gst.gov.in/uiassets/javascripts/fwk/ngprogress.min.js', 'loader', function() {
+            $script('//static.gst.gov.in/uiassets/javascripts/fwk/ng-table.min.js', 'ngtable', function() {
+                $script('//returnstatic.gst.gov.in/uiassets/js/returns/angularjs-dropdown-multiselect.js', 'angularjs-dropdown-multiselect', function() {
+                    $script('//returnstatic.gst.gov.in/uiassets/js/returns/gstr1router.js', 'gstr1router', function() {
+                        $script('//static.gst.gov.in/uiassets/js/common/directives1.4.js', 'directives', function() {
+                            $script('//returnstatic.gst.gov.in/uiassets/js/returns/main.js', 'main', function() {
+                                $script('//returnstatic.gst.gov.in/uiassets/js/returns/gstr1ctrl.js', 'gstr1ctrl', function() {
+                                    $script('//returnstatic.gst.gov.in/uiassets/js/returns/gstr3ctrl.js', 'gstr1ctrl', function() {
+                                        $script('//returnstatic.gst.gov.in/uiassets/js/returns/gstr3bctrl.js', 'gstr1ctrl', function() {
+                                            $script('//returnstatic.gst.gov.in/uiassets/js/returns/dashboard.js', 'dashboard', function() {
+                                                $script('//returnstatic.gst.gov.in/uiassets/js/returns/dashboard.js', 'dashboardcrtl', function() {
+                                                    angular.bootstrap(document, ['myApp']);
+                                                });
+                                            });
+                                        });
+                                    });
+                                });
+                            });
+                        });
+                    });
+                });
+            });
+        });
+    </script>
+</body>
+
+</html>

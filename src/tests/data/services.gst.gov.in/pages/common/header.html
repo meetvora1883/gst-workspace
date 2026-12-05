@@ -1,0 +1,72 @@
+<header class="main-header ng-cloak" data-ng-if="!hidemenu">
+    <div class="skip">
+        <div class="container">
+            <div class="row">
+                <div class="col-xs-12">
+                    <ul class="skip list-inline">
+                        <li><a tabindex="-1" class="accessible" href="javascript:void(0)">Skip to Main Content</a></li>
+                        <li class="high-low"><i class="fa fa-adjust"></i></li>
+                        <li class="fresize f-up">A<sup>+</sup></li>
+                        <li class="fresize f-down">A<sup>-</sup></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="container">
+        <div class="row branding">
+            <div class="col-xs-12">
+                <a href="{{servers.GST_CONTENT_R1_URL}}/" title="Goods and Services Tax Home" style="font-size:13px;" id="emblemDis" class="menuList" data-toggle="tooltip" data-placement="top" data-ng-class="{'disabled' :udata.disableMenu}">
+					<img data-ng-src="{{servers.GST_STATIC_R1_URL}}/uiassets/images/Emblem_of_India-white.svg" class="logo" alt="Goods and Services Tax Home" onerror="this.data-ng-src='{{servers.GST_STATIC_R1_URL}}/uiassets/images/emblem.png'" style="vertical-align:middle; position:relative;top:-5px;left: 12px;width: 62px;height: 72px;">
+				</a>
+                <h1 class="site-title"><a href="{{servers.GST_CONTENT_R1_URL}}/" id="emblemTitDis" class="menuList" data-toggle="tooltip" data-placement="top" data-ng-class="{'disabled' :udata.disableMenu}">Goods and Services Tax<br><span class="subtitle">Government of India, States and Union Territories</span></a></h1>
+                <ul class="list-inline mlinks">
+                    <li ng-if="!udata || udata.role == undefined" style="font-size:11px">
+                        <a target="_self" href="{{servers.GST_REGISTRATION_R1_URL}}/registration" class="button">Register</a>
+                    </li>
+                    <li ng-if="!udata || udata.role == undefined" style="font-size:11px">
+                        <a target="_self" href="{{servers.GST_REGISTRATION_R1_URL}}/registration/msr" class="button">Multi-State Registration</a>
+                    </li>
+                    <li ng-if="!udata || udata.role == undefined" style="font-size:11px">
+                        <a target="_self" href="{{servers.GST_SERVICES_R1_URL}}/services/login" data-ng-click="clearPostPP()" class="button"> Login</a>
+                    </li>
+                    <li ng-if="udata && udata.role == 'login'">
+                        <div class="dropdown">
+                            <a class="dropdown-toggle  lang-dpwn" data-toggle="dropdown" aria-expanded="false" title="{{udata.bname}}" data-tooltip="true">
+								<i class="fa fa-user"></i> {{(udata.bname.length > 20)? udata.bname.substr(0,19) : udata.bname}}
+							</a>
+                            <div style="color: white;" data-ng-bind="udata.gstin"></div>
+                            <ul class="dropdown-menu profile-dpdwn" id="myPrflDis">
+                                <li>
+                                    <p class="lst-log">Last Logged In at</p>
+                                    <p class="lst-log-dt">{{udata.Llogin}} IST</p>
+                                </li>
+                                <li data-ng-class="{'disabled' :udata.disableMenu && !enableServices}" class="menuList" data-placement="top">
+                                    <a target="_self" href='{{servers.GST_SERVICES_R1_URL}}/services/auth/myprofile'> <i class="fa fa-user"></i> My Profile</a>
+                                </li>
+                                <li data-ng-class="{'disabled' :udata.disableMenu && !enableServices}" class="menuList" data-placement="top">
+                                    <a target="_self" href='{{servers.GST_SERVICES_R1_URL}}/services/auth/changepassword'> <i class="fa fa-unlock-alt"></i> Change Password</a>
+                                </li>
+                                <li data-ng-class="{'disabled' :udata.disableMenu && !enableServices}" class="menuList" data-placement="top">
+                                    <a target="_self" href="{{servers.GST_REGISTRATION_R1_URL}}/registration/auth/register/dsc"> <i class="fa fa-check-square-o"></i>  Register / Update DSC</a>
+                                </li>
+                                <li>
+                                    <a target="_self" href='{{servers.GST_SERVICES_R1_URL}}/services/logout' data-ng-click="clearPostPP()"><i class="fa fa-sign-out"></i> Logout</a>
+                                </li>
+                            </ul>
+                        </div>
+                    </li>
+                    <li ng-if="udata && udata.role == 'panLogin'">
+                        <a target="_self" href="{{servers.GST_SERVICES_R1_URL}}/services/logout"><i class="fa fa-sign-out"></i> Logout</a>
+                    </li>
+                </ul>
+                <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#main">
+					<span class="icon-bar"></span>
+					<span class="icon-bar"></span>
+					<span class="icon-bar"></span>
+					<span class="sr-only">Toggle navigation</span>
+				</button>
+            </div>
+        </div>
+    </div>
+</header>

@@ -1,0 +1,99 @@
+"""GSTR-1 retrieval, bifurcation (Monthly / QRMP-IFF / Composition), PDF/Excel/JSON export, and bulk save tests."""
+
+from __future__ import annotations
+
+import importlib
+import tempfile
+import unittest
+from pathlib import Path
+
+from src.backend.modules.gstr1.models.gstr1 import detect_taxpayer_bifurcation
+from src.tests import build_test_app, login_app
+
+
+class GSTR1ModuleTests(unittest.TestCase):
+    def test_taxpayer_bifurcation_modes(self) -> None:
+        reg_m = detect_taxpayer_bifurcation(
+            {"userType": "NT", "userPref": "M", "user": [{"returns": [{"return_ty": "GSTR1", "status": "FIL"}]}]},
+            {"dty": "Regular"},
+        )
+        self.assertFalse(reg_m["is_composition"])
+        self.assertFalse(reg_m["is_qrmp"])
+        self.assertEqual(reg_m["return_form"], "GSTR-1")
+        self.assertIn("Monthly", reg_m["filing_mode"])
+
+        qrmp_iff = detect_taxpayer_bifurcation(
+            {"userType": "NT", "userPref": "Q", "user": [{"returns": [{"return_ty": "GSTR1", "rtn_subtype": "IFF", "status": "FIL"}]}]},
+            {"dty": "Regular"},
+        )
+        self.assertTrue(qrmp_iff["is_qrmp"])
+        self.assertTrue(qrmp_iff["is_iff"])
+        self.assertEqual(qrmp_iff["return_form"], "IFF")
+
+        comp = detect_taxpayer_bifurcation(
+            {"userType": "CT", "userPref": "Q", "user": [{"returns": [{"return_ty": "CMP08", "status": "NF"}]}]},
+            {"dty": "Composition"},
+        )
+        self.assertTrue(comp["is_composition"])
+        self.assertEqual(comp["return_form"], "CMP-08")
+
+    def test_gstr1_package_and_assets(self) -> None:
+        mod = importlib.import_module("src.backend.modules.gstr1")
+        self.assertIsNotNone(mod)
+        app = build_test_app("ok")
+        tc = app.test_client()
+        for path in (
+            "/modules/gstr1/static/js/gstr1.js",
+            "/modules/gstr1/static/css/gstr1.css",
+            "/gstr1",
+        ):
+            resp = tc.get(path)
+            self.assertEqual(resp.status_code, 200)
+            resp.close()
+
+    def test_gstr1_fetch_rates_pdf_excel_json_and_bulk_save(self) -> None:
+        app = build_test_app("ok")
+        tc = app.test_client()
+        self.assertEqual(tc.get("/api/gstr1?rtn_prd=102026").status_code, 401)
+        login_app(tc)
+        self.assertEqual(tc.get("/api/gstr1?rtn_prd=102026").status_code, 401)
+        tc.post("/api/login", json={"username": "u", "password": "p", "captcha": "123456"})
+
+        r1 = tc.get("/api/gstr1?rtn_prd=102026")
+        self.assertEqual(r1.status_code, 200)
+        body = r1.get_json()
+        self.assertTrue(body["ok"])
+        self.assertEqual(body["gstin"], "24AATFH7426G1Z4")
+        self.assertEqual(len(body["suppliers"]), 1)
+        self.assertEqual(len(body["invoices"]), 1)
+        self.assertEqual(body["invoices"][0]["inum"], "TI/72")
+
+        r_rate = tc.get("/api/gstr1/inv-rate?rtn_prd=102026&ctin=24ABCFP0938R1ZT&inum=TI/72&section=B2B")
+        self.assertEqual(r_rate.status_code, 200)
+        self.assertEqual(r_rate.get_json()["rates"][0]["rt"], 18.0)
+
+        r_pdf = tc.get("/api/gstr1/pdf?rtn_prd=102026")
+        self.assertEqual(r_pdf.status_code, 200)
+        self.assertTrue(r_pdf.data.startswith(b"%PDF"))
+
+        r_xls = tc.get("/api/gstr1/excel?rtn_prd=102026")
+        self.assertEqual(r_xls.status_code, 200)
+        self.assertTrue(r_xls.data.startswith(b"PK"))
+
+        r_json = tc.get("/api/gstr1/json?rtn_prd=102026")
+        self.assertEqual(r_json.status_code, 200)
+
+        with tempfile.TemporaryDirectory() as td:
+            r_bulk = tc.post(
+                "/api/gstr1/bulk-save",
+                json={"from_prd": "102026", "to_prd": "102026", "folder": td, "format": "both"},
+            )
+            self.assertEqual(r_bulk.status_code, 200)
+            saved = r_bulk.get_json()["saved"]
+            self.assertEqual(len(saved), 2)
+            for item in saved:
+                self.assertTrue(Path(item["path"]).is_file())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,693 @@
+window.GSTApp = window.GSTApp || {};
+
+GSTApp.gstr1 = {
+  years: [],
+  currentBundle: null,
+  currentPeriod: '',
+  mainTab: 'summary',
+  allSubTab: 'suppliers',
+  isFullScreen: false,
+  selectedCounterparty: null,
+  supPage: 1,
+  docPage: 1,
+  pageSize: 10,
+  filterSection: 'ALL',
+  filterQuery: '',
+  rateCache: {},
+
+  populateDropdown(dd) {
+    const ddData = dd?.data || {};
+    this.years = ddData.raw_years || ddData.Years || [];
+    const badge = document.getElementById('gstr1FreqBadge');
+    if (badge) {
+      const label = ddData.filing_pref_label;
+      if (label) {
+        badge.textContent = `Filing Mode: ${label}`;
+        badge.className = 'pill ' + (ddData.filing_pref === 'Q' ? 'warn' : 'ok');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+    const fySel = document.getElementById('fy1Select');
+    if (!fySel) return;
+    fySel.innerHTML = '';
+    for (const y of this.years) {
+      const opt = document.createElement('option');
+      opt.value = y.year || '';
+      opt.textContent = y.year || 'N/A';
+      fySel.appendChild(opt);
+    }
+    this.onFyChange();
+    this.populateBulkMonths();
+  },
+
+  onFyChange() {
+    const fy = document.getElementById('fy1Select')?.value || '';
+    const pSel = document.getElementById('period1Select');
+    if (!pSel) return;
+    pSel.innerHTML = '';
+    const match = this.years.find(y => y.year === fy);
+    for (const m of (match?.months || [])) {
+      const opt = document.createElement('option');
+      opt.value = m.value || '';
+      const label = m.gstr1_label || (m.freq === 'Q' ? `${m.month || 'N/A'} [Q]` : (m.month || 'N/A'));
+      opt.textContent = `${label} (${m.value || 'N/A'})`;
+      pSel.appendChild(opt);
+    }
+  },
+
+  populateBulkMonths() {
+    const years = this.years || [];
+    const fromFy = document.getElementById('bulk1FromFySelect');
+    const toFy = document.getElementById('bulk1ToFySelect');
+    const fromSel = document.getElementById('bulk1FromSelect');
+    const toSel = document.getElementById('bulk1ToSelect');
+    if (!fromSel || !toSel) return;
+
+    const fillMonthsForFy = (fyVal, sel, pickLast = false) => {
+      sel.innerHTML = '';
+      const match = years.find(y => y.year === fyVal);
+      for (const m of (match?.months || [])) {
+        if (m.value && /^\d{6}$/.test(m.value)) {
+          const opt = document.createElement('option');
+          opt.value = m.value;
+          opt.textContent = `${m.month || m.value} (${m.value})`;
+          sel.appendChild(opt);
+        }
+      }
+      if (sel.options.length) sel.selectedIndex = pickLast ? sel.options.length - 1 : 0;
+    };
+
+    if (fromFy && toFy) {
+      fromFy.innerHTML = '';
+      toFy.innerHTML = '';
+      for (const y of years) {
+        const o1 = document.createElement('option');
+        o1.value = y.year || '';
+        o1.textContent = y.year || 'N/A';
+        fromFy.appendChild(o1);
+        const o2 = document.createElement('option');
+        o2.value = y.year || '';
+        o2.textContent = y.year || 'N/A';
+        toFy.appendChild(o2);
+      }
+      if (years.length) {
+        fromFy.selectedIndex = 0;
+        toFy.selectedIndex = 0;
+        fillMonthsForFy(fromFy.value, fromSel, false);
+        fillMonthsForFy(toFy.value, toSel, true);
+      }
+      fromFy.onchange = () => fillMonthsForFy(fromFy.value, fromSel, false);
+      toFy.onchange = () => fillMonthsForFy(toFy.value, toSel, true);
+    }
+  },
+
+  applyBulkPreset(preset) {
+    const years = this.years || [];
+    if (!years.length) return;
+    const fromFy = document.getElementById('bulk1FromFySelect');
+    const toFy = document.getElementById('bulk1ToFySelect');
+    const fromSel = document.getElementById('bulk1FromSelect');
+    const toSel = document.getElementById('bulk1ToSelect');
+    if (!fromFy || !toFy || !fromSel || !toSel) return;
+
+    const setFyPair = (fIdx, tIdx) => {
+      fromFy.selectedIndex = fIdx;
+      toFy.selectedIndex = tIdx;
+      fromFy.onchange();
+      toFy.onchange();
+    };
+
+    if (preset === 'curr_fy') {
+      setFyPair(0, 0);
+    } else if (preset === 'prev_fy' && years.length > 1) {
+      setFyPair(1, 1);
+    } else {
+      const flat = [];
+      for (const y of years) {
+        for (const m of (y.months || [])) {
+          if (m.value && /^\d{6}$/.test(m.value)) flat.push({ fy: y.year, prd: m.value });
+        }
+      }
+      if (!flat.length) return;
+      const count = preset === 'last_3' ? 3 : 6;
+      const slice = flat.slice(-count);
+      fromFy.value = slice[0].fy;
+      fromFy.onchange();
+      fromSel.value = slice[0].prd;
+      toFy.value = slice[slice.length - 1].fy;
+      toFy.onchange();
+      toSel.value = slice[slice.length - 1].prd;
+    }
+  },
+
+  fmt(n) {
+    const num = Number(n || 0);
+    return (isNaN(num) ? 0 : num).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  },
+
+  numCell(n, highlight = true) {
+    const val = Number(n || 0);
+    const cls = highlight && Math.abs(val) > 0.0001 ? 'gstr1-num-pos' : 'gstr1-num-zero';
+    return `<td class="num ${cls}">${this.fmt(val)}</td>`;
+  },
+
+  esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  },
+
+  clearSheet() {
+    this.currentBundle = null;
+    this.currentPeriod = '';
+    this.selectedCounterparty = null;
+    this.drilldownFromSuppliers = false;
+    this.isFullScreen = false;
+    this.filterSection = 'ALL';
+    this.filterQuery = '';
+    this.supPage = 1;
+    this.docPage = 1;
+    this.rateCache = {};
+    const wrap = document.getElementById('gstr1SheetWrap');
+    const empty = document.getElementById('gstr1Empty');
+    const alertBox = document.getElementById('gstr1Alert');
+    const skel = document.getElementById('gstr1Skeleton');
+    if (wrap) { wrap.innerHTML = ''; wrap.classList.add('hidden'); }
+    if (empty) empty.classList.remove('hidden');
+    if (skel) skel.classList.add('hidden');
+    if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
+    ['download1PdfBtn', 'download1ExcelBtn', 'download1JsonBtn'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.disabled = true;
+    });
+  },
+
+  async fetchReturn() {
+    const period = document.getElementById('period1Select')?.value || '';
+    if (!period) return;
+    const alertBox = document.getElementById('gstr1Alert');
+    const skel = document.getElementById('gstr1Skeleton');
+    const empty = document.getElementById('gstr1Empty');
+    const wrap = document.getElementById('gstr1SheetWrap');
+    const pdfBtn = document.getElementById('download1PdfBtn');
+    const xlsBtn = document.getElementById('download1ExcelBtn');
+    const jsonBtn = document.getElementById('download1JsonBtn');
+
+    if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
+    if (empty) empty.classList.add('hidden');
+    if (wrap) wrap.classList.add('hidden');
+    if (skel) skel.classList.remove('hidden');
+    if (pdfBtn) pdfBtn.disabled = true;
+    if (xlsBtn) xlsBtn.disabled = true;
+    if (jsonBtn) jsonBtn.disabled = true;
+
+    try {
+      const data = await GSTApp.api.getGstr1(period);
+      this.currentBundle = data;
+      this.currentPeriod = period;
+      this.selectedCounterparty = null;
+      this.filterSection = 'ALL';
+      this.filterQuery = '';
+      this.supPage = 1;
+      this.docPage = 1;
+      this.rateCache = {};
+      if (skel) skel.classList.add('hidden');
+      this.renderSheet(data);
+      if (pdfBtn) pdfBtn.disabled = false;
+      if (xlsBtn) xlsBtn.disabled = false;
+      if (jsonBtn) jsonBtn.disabled = false;
+    } catch (err) {
+      if (skel) skel.classList.add('hidden');
+      if (empty) empty.classList.remove('hidden');
+      if (alertBox) {
+        alertBox.className = 'alert err';
+        alertBox.textContent = err.message || 'Failed to load GSTR-1 details.';
+      }
+      GSTApp.toast(err.message || 'Failed to load GSTR-1 details.', 'err');
+    }
+  },
+
+  _getFilteredSuppliers() {
+    const sups = this.currentBundle?.suppliers || [];
+    const q = this.filterQuery.trim().toLowerCase();
+    return sups.filter(s => {
+      if (this.filterSection !== 'ALL' && s.section !== this.filterSection) return false;
+      if (!q) return true;
+      return (s.ctin || '').toLowerCase().includes(q) || (s.trdnm || '').toLowerCase().includes(q);
+    });
+  },
+
+  _getFilteredInvoices() {
+    const invs = this.currentBundle?.invoices || [];
+    const q = this.filterQuery.trim().toLowerCase();
+    return invs.filter(i => {
+      if (this.selectedCounterparty && i.ctin !== this.selectedCounterparty) return false;
+      if (this.filterSection !== 'ALL' && i.section !== this.filterSection) return false;
+      if (!q) return true;
+      return (i.ctin || '').toLowerCase().includes(q) || (i.trdnm || '').toLowerCase().includes(q) || (i.inum || '').toLowerCase().includes(q);
+    });
+  },
+
+  renderSheet(bundle) {
+    const wrap = document.getElementById('gstr1SheetWrap');
+    const empty = document.getElementById('gstr1Empty');
+    if (!wrap) return;
+    if (!bundle) {
+      wrap.classList.add('hidden');
+      if (empty) empty.classList.remove('hidden');
+      return;
+    }
+    if (empty) empty.classList.add('hidden');
+    wrap.classList.remove('hidden');
+
+    const bif = bundle.bifurcation || {};
+    const totals = bundle.totals || {};
+    const badgeCls = bif.is_composition ? 'comp' : (bif.is_qrmp ? 'qrmp' : 'regular');
+    const statusLabel = bif.filing_status === 'FIL' ? 'Filed' : (bif.filing_status === 'NF' ? 'Not Filed' : (bif.filing_status || 'N/A'));
+    const totTax = (totals.igst || 0) + (totals.cgst || 0) + (totals.sgst || 0) + (totals.cess || 0);
+
+    let html = `
+      <div class="gstr1-regime-bar">
+        <span class="gstr1-badge ${badgeCls}">${this.esc(bif.filing_mode || 'Regular • GSTR-1')}</span>
+        <span class="gstr1-badge">Form: ${this.esc(bif.return_form || 'GSTR-1')}</span>
+        <span class="gstr1-badge">Status: ${this.esc(statusLabel)}</span>
+        ${bif.due_dt ? `<span class="gstr1-badge">Due: ${this.esc(bif.due_dt)}</span>` : ''}
+        ${bif.fil_dt ? `<span class="gstr1-badge">Filed: ${this.esc(bif.fil_dt)}</span>` : ''}
+        ${bif.arn ? `<span class="gstr1-badge">ARN: ${this.esc(bif.arn)}</span>` : ''}
+      </div>
+      <div class="gstr1-meta-grid">
+        <div class="gstr1-meta-item"><span class="muted">GSTIN</span><strong>${this.esc(bundle.gstin || 'N/A')}</strong></div>
+        <div class="gstr1-meta-item"><span class="muted">Legal Name</span><strong>${this.esc(bundle.lglnm || 'N/A')}</strong></div>
+        <div class="gstr1-meta-item"><span class="muted">Trade Name</span><strong>${this.esc(bundle.trdnm || 'N/A')}</strong></div>
+        <div class="gstr1-meta-item"><span class="muted">Period</span><strong>${this.esc(bundle.fm || '')} (${this.esc(bundle.rtn_prd || '')})</strong></div>
+        <div class="gstr1-meta-item"><span class="muted">Taxable Value</span><strong class="gstr1-num-pos">₹${this.fmt(totals.txval)}</strong></div>
+        <div class="gstr1-meta-item"><span class="muted">Total Tax</span><strong class="gstr1-num-pos">₹${this.fmt(totTax)}</strong></div>
+      </div>`;
+
+    if (bif.is_composition) {
+      html += `
+        <div class="alert warn" style="display:block; margin-top:12px;">
+          This taxpayer is registered under the <strong>Composition Scheme (Quarterly CMP-08 / GSTR-4)</strong> and does not file GSTR-1.
+        </div>`;
+      wrap.innerHTML = html;
+      return;
+    }
+
+    const invs = bundle.invoices || [];
+    html += `
+      <div class="gstr2b-tabs" style="margin-top:14px;">
+        <button class="gstr2b-tab ${this.mainTab === 'summary' ? 'active' : ''}" data-g1-tab="summary" type="button">SUMMARY</button>
+        <button class="gstr2b-tab ${this.mainTab === 'all' ? 'active' : ''}" data-g1-tab="all" type="button">ALL TABLES (${invs.length} Records)</button>
+      </div>`;
+
+    if (this.mainTab === 'summary') {
+      const secs = bundle.summary_sections || [];
+      html += `
+        <div class="gstr2b-table-scroll">
+          <table class="gstr2b-data-table">
+            <thead>
+              <tr>
+                <th>Section / Table</th>
+                <th class="num">Records</th>
+                <th class="num">Errors</th>
+                <th class="num">Pending</th>
+                <th class="num">Invoice Value (₹)</th>
+                <th class="num">Taxable Value (₹)</th>
+                <th class="num">IGST (₹)</th>
+                <th class="num">CGST (₹)</th>
+                <th class="num">SGST (₹)</th>
+                <th class="num">Cess (₹)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${secs.map(s => `
+                <tr>
+                  <td><strong>${this.esc(s.label || s.sec_name)}</strong></td>
+                  <td class="num ${s.ttl_rec ? 'gstr1-num-pos' : 'gstr1-num-zero'}">${s.ttl_rec || 0}</td>
+                  <td class="num ${s.err_cnt ? 'gstr1-num-pos' : 'gstr1-num-zero'}">${s.err_cnt || 0}</td>
+                  <td class="num ${s.pen_cnt ? 'gstr1-num-pos' : 'gstr1-num-zero'}">${s.pen_cnt || 0}</td>
+                  ${this.numCell(s.ttl_val)}
+                  ${this.numCell(s.ttl_tax)}
+                  ${this.numCell(s.ttl_igst)}
+                  ${this.numCell(s.ttl_cgst)}
+                  ${this.numCell(s.ttl_sgst)}
+                  ${this.numCell(s.ttl_cess)}
+                </tr>`).join('')}
+              <tr style="font-weight:700; background:var(--panel);">
+                <td>Total</td>
+                <td class="num gstr1-num-pos">${totals.records || 0}</td>
+                <td class="num gstr1-num-zero">-</td>
+                <td class="num gstr1-num-zero">-</td>
+                ${this.numCell(totals.val)}
+                ${this.numCell(totals.txval)}
+                ${this.numCell(totals.igst)}
+                ${this.numCell(totals.cgst)}
+                ${this.numCell(totals.sgst)}
+                ${this.numCell(totals.cess)}
+              </tr>
+            </tbody>
+          </table>
+        </div>`;
+      wrap.innerHTML = html;
+      this._bindMainTabs();
+      return;
+    }
+
+    const sups = bundle.suppliers || [];
+    const secOpts = ['ALL', ...new Set(invs.map(i => i.section).filter(Boolean))];
+    const filteredInvCount = this._getFilteredInvoices().length;
+    const filteredSupCount = this._getFilteredSuppliers().length;
+
+    html += `
+      <div id="gstr1MainBody" class="${this.isFullScreen ? 'gstr2b-fullscreen' : ''}">
+        <div class="gstr2b-subtabs">
+          <button class="gstr2b-subtab ${this.allSubTab === 'suppliers' ? 'active' : ''}" data-g1-sub="suppliers" type="button">Counterparty wise (${filteredSupCount})</button>
+          <button class="gstr2b-subtab ${this.allSubTab === 'invoices' ? 'active' : ''}" data-g1-sub="invoices" type="button">Document details (${filteredInvCount}${this.selectedCounterparty || this.filterQuery || this.filterSection !== 'ALL' ? ` / ${invs.length}` : ''})</button>
+          <button class="gstr1-fs-btn" id="gstr1FsBtn" type="button">${this.isFullScreen ? '✕ Exit Full Screen' : '⛶ Full Screen'}</button>
+        </div>
+        ${this.selectedCounterparty ? `
+          <div class="gstr2b-filter-chips">
+            <span class="gstr2b-chip">
+              Counterparty: ${this.esc(this.selectedCounterparty)}
+              <button class="gstr2b-chip-close" id="g1ClearCptyBtn" type="button" title="Clear filter">&times;</button>
+            </span>
+          </div>` : ''}
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div>
+            <label for="g1FilterSection">Section</label>
+            <select id="g1FilterSection">
+              ${secOpts.map(s => `<option value="${this.esc(s)}" ${this.filterSection === s ? 'selected' : ''}>${this.esc(s)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label for="g1PageSize">Records Per Page</label>
+            <select id="g1PageSize">
+              ${[10, 25, 50, 100].map(sz => `<option value="${sz}" ${this.pageSize === sz ? 'selected' : ''}>${sz}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label for="g1SearchInput">Search GSTIN / Name / Invoice</label>
+            <input id="g1SearchInput" type="text" value="${this.esc(this.filterQuery)}" placeholder="Filter rows...">
+          </div>
+        </div>
+        <div id="gstr1TableWrap"></div>
+      </div>`;
+
+    wrap.innerHTML = html;
+    if (GSTApp.enhanceSelects) GSTApp.enhanceSelects(wrap);
+    this._bindMainTabs();
+    this._bindAllControls();
+    this._renderAllTable();
+  },
+
+  _renderAllTable() {
+    const tableWrap = document.getElementById('gstr1TableWrap');
+    if (!tableWrap || !this.currentBundle) return;
+
+    const invs = this.currentBundle.invoices || [];
+    const filteredSup = this._getFilteredSuppliers();
+    const filteredInv = this._getFilteredInvoices();
+
+    // Update subtab counts live without destroying input focus
+    const supBtn = document.querySelector('[data-g1-sub="suppliers"]');
+    if (supBtn) supBtn.textContent = `Counterparty wise (${filteredSup.length})`;
+    const docBtn = document.querySelector('[data-g1-sub="invoices"]');
+    if (docBtn) {
+      const hasFilter = this.selectedCounterparty || this.filterQuery || this.filterSection !== 'ALL';
+      docBtn.textContent = `Document details (${filteredInv.length}${hasFilter ? ` / ${invs.length}` : ''})`;
+    }
+
+    if (this.allSubTab === 'suppliers') {
+      const totalPages = Math.max(1, Math.ceil(filteredSup.length / this.pageSize));
+      this.supPage = Math.min(this.supPage, totalPages);
+      const start = (this.supPage - 1) * this.pageSize;
+      const pageRows = filteredSup.slice(start, start + this.pageSize);
+      tableWrap.innerHTML = `
+        <div class="gstr2b-table-scroll">
+          <table class="gstr2b-data-table">
+            <thead>
+              <tr>
+                <th>S.NO.</th><th>Section</th><th>Recipient GSTIN</th><th>Trade/Legal Name</th>
+                <th class="num">Invoices</th><th class="num">Invoice Value (₹)</th><th class="num">Taxable Value (₹)</th>
+                <th class="num">IGST (₹)</th><th class="num">CGST (₹)</th><th class="num">SGST (₹)</th><th class="num">Cess (₹)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${pageRows.length ? pageRows.map((s, idx) => `
+                <tr>
+                  <td>${start + idx + 1}</td>
+                  <td>${this.esc(s.section)}</td>
+                  <td><button class="supplier-gstin-link" data-g1-ctin="${this.esc(s.ctin)}" type="button">${this.esc(s.ctin)}</button></td>
+                  <td class="gstr2b-col-name">${this.esc(s.trdnm)}</td>
+                  <td class="num gstr1-num-pos">${s.proc_cnt}</td>
+                  ${this.numCell(s.val)}
+                  ${this.numCell(s.txval)}
+                  ${this.numCell(s.igst)}
+                  ${this.numCell(s.cgst)}
+                  ${this.numCell(s.sgst)}
+                  ${this.numCell(s.cess)}
+                </tr>`).join('') : `<tr><td colspan="11" class="muted" style="text-align:center;">No counterparty records found.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+        <div class="gstr2b-pagination">
+          <button class="gstr2b-page-btn" id="g1SupPrev" type="button" ${this.supPage <= 1 ? 'disabled' : ''}>Prev</button>
+          <span class="muted">Page ${this.supPage} of ${totalPages} (${filteredSup.length} recipients)</span>
+          <button class="gstr2b-page-btn" id="g1SupNext" type="button" ${this.supPage >= totalPages ? 'disabled' : ''}>Next</button>
+        </div>`;
+    } else {
+      const totalPages = Math.max(1, Math.ceil(filteredInv.length / this.pageSize));
+      this.docPage = Math.min(this.docPage, totalPages);
+      const start = (this.docPage - 1) * this.pageSize;
+      const pageRows = filteredInv.slice(start, start + this.pageSize);
+      tableWrap.innerHTML = `
+        <div class="gstr2b-table-scroll">
+          <table class="gstr2b-data-table">
+            <thead>
+              <tr>
+                <th>S.NO.</th><th>Section</th><th>GSTIN / Ref</th><th>Trade Name / Detail</th>
+                <th>Invoice / Note No.</th><th>Date / Info</th><th>Type</th><th>POS</th><th>RCM</th>
+                <th class="num">Invoice Value (₹)</th><th class="num">Taxable Value (₹)</th>
+                <th class="num">IGST (₹)</th><th class="num">CGST (₹)</th><th class="num">SGST (₹)</th><th class="num">Cess (₹)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${pageRows.length ? pageRows.map((inv, idx) => {
+                const key = `${inv.section}|${inv.ctin}|${inv.inum}`;
+                const rates = this.rateCache[key];
+                const canRate = (inv.section === 'B2B' || inv.section === 'CDNR') && inv.ctin && inv.inum;
+                return `
+                  <tr>
+                    <td>${start + idx + 1}</td>
+                    <td>${this.esc(inv.section)}</td>
+                    <td>${this.esc(inv.ctin)}</td>
+                    <td class="gstr2b-col-name">${this.esc(inv.trdnm)}</td>
+                    <td>${canRate ? `<button class="inv-expand-btn" data-g1-rate="${this.esc(key)}" type="button">${this.esc(inv.inum)} ▾</button>` : this.esc(inv.inum)}</td>
+                    <td>${this.esc(inv.idt)}</td>
+                    <td>${this.esc(inv.inv_typ)}</td>
+                    <td>${this.esc(inv.pos)}</td>
+                    <td>${this.esc(inv.rchrg)}</td>
+                    ${this.numCell(inv.val)}
+                    ${this.numCell(inv.txval)}
+                    ${this.numCell(inv.igst)}
+                    ${this.numCell(inv.cgst)}
+                    ${this.numCell(inv.sgst)}
+                    ${this.numCell(inv.cess)}
+                  </tr>
+                  ${rates ? `
+                    <tr class="inv-rate-row">
+                      <td colspan="15">
+                        <table class="inv-rate-table">
+                          <thead><tr><th>Tax Rate (%)</th><th class="num">Taxable Value (₹)</th><th class="num">IGST (₹)</th><th class="num">CGST (₹)</th><th class="num">SGST (₹)</th><th class="num">Cess (₹)</th></tr></thead>
+                          <tbody>${rates.map(r => `<tr><td>${r.rt}%</td>${this.numCell(r.txval)}${this.numCell(r.igst)}${this.numCell(r.cgst)}${this.numCell(r.sgst)}${this.numCell(r.cess)}</tr>`).join('')}</tbody>
+                        </table>
+                      </td>
+                    </tr>` : ''}`;
+              }).join('') : `<tr><td colspan="15" class="muted" style="text-align:center;">No document records found.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+        <div class="gstr2b-pagination">
+          <button class="gstr2b-page-btn" id="g1DocPrev" type="button" ${this.docPage <= 1 ? 'disabled' : ''}>Prev</button>
+          <span class="muted">Page ${this.docPage} of ${totalPages} (${filteredInv.length} documents)</span>
+          <button class="gstr2b-page-btn" id="g1DocNext" type="button" ${this.docPage >= totalPages ? 'disabled' : ''}>Next</button>
+        </div>`;
+    }
+    this._bindTableEvents();
+  },
+
+  _bindMainTabs() {
+    document.querySelectorAll('[data-g1-tab]').forEach(btn => {
+      btn.onclick = () => {
+        this.mainTab = btn.dataset.g1Tab;
+        if (this.mainTab !== 'all') this.isFullScreen = false;
+        this.renderSheet(this.currentBundle);
+      };
+    });
+  },
+
+  _bindAllControls() {
+    document.querySelectorAll('[data-g1-sub]').forEach(btn => {
+      btn.onclick = () => {
+        this.allSubTab = btn.dataset.g1Sub;
+        this.renderSheet(this.currentBundle);
+      };
+    });
+    const fsBtn = document.getElementById('gstr1FsBtn');
+    if (fsBtn) {
+      fsBtn.onclick = () => {
+        this.isFullScreen = !this.isFullScreen;
+        this.mainTab = 'all';
+        this.renderSheet(this.currentBundle);
+      };
+    }
+    const clrBtn = document.getElementById('g1ClearCptyBtn');
+    if (clrBtn) {
+      clrBtn.onclick = () => {
+        this.selectedCounterparty = null;
+        this.docPage = 1;
+        if (this.drilldownFromSuppliers) {
+          this.allSubTab = 'suppliers';
+          this.drilldownFromSuppliers = false;
+        }
+        this.renderSheet(this.currentBundle);
+      };
+    }
+    const secSel = document.getElementById('g1FilterSection');
+    if (secSel) {
+      secSel.onchange = () => {
+        this.filterSection = secSel.value;
+        this.supPage = 1;
+        this.docPage = 1;
+        this._renderAllTable();
+      };
+    }
+    const szSel = document.getElementById('g1PageSize');
+    if (szSel) {
+      szSel.onchange = () => {
+        this.pageSize = Number(szSel.value) || 10;
+        this.supPage = 1;
+        this.docPage = 1;
+        this._renderAllTable();
+      };
+    }
+    const srch = document.getElementById('g1SearchInput');
+    if (srch) {
+      srch.oninput = () => {
+        this.filterQuery = srch.value;
+        this.supPage = 1;
+        this.docPage = 1;
+        this._renderAllTable();
+      };
+    }
+  },
+
+  _bindTableEvents() {
+    document.querySelectorAll('[data-g1-ctin]').forEach(btn => {
+      btn.onclick = () => {
+        this.selectedCounterparty = btn.dataset.g1Ctin;
+        this.drilldownFromSuppliers = true;
+        this.allSubTab = 'invoices';
+        this.docPage = 1;
+        this.renderSheet(this.currentBundle);
+      };
+    });
+    document.querySelectorAll('[data-g1-rate]').forEach(btn => {
+      btn.onclick = async () => {
+        const key = btn.dataset.g1Rate;
+        if (this.rateCache[key]) {
+          delete this.rateCache[key];
+          this._renderAllTable();
+          return;
+        }
+        const [sec, ctin, inum] = key.split('|');
+        try {
+          const res = await GSTApp.api.getGstr1InvRate(this.currentPeriod, ctin, inum, sec);
+          this.rateCache[key] = res.rates || [];
+          this._renderAllTable();
+        } catch (err) {
+          GSTApp.toast(err.message || 'Failed to load item rates.', 'err');
+        }
+      };
+    });
+    const sp = document.getElementById('g1SupPrev');
+    if (sp) sp.onclick = () => { if (this.supPage > 1) { this.supPage--; this._renderAllTable(); } };
+    const sn = document.getElementById('g1SupNext');
+    if (sn) sn.onclick = () => { this.supPage++; this._renderAllTable(); };
+    const dp = document.getElementById('g1DocPrev');
+    if (dp) dp.onclick = () => { if (this.docPage > 1) { this.docPage--; this._renderAllTable(); } };
+    const dn = document.getElementById('g1DocNext');
+    if (dn) dn.onclick = () => { this.docPage++; this._renderAllTable(); };
+  },
+
+  downloadPdf() {
+    const p = document.getElementById('period1Select')?.value || '';
+    if (p) window.location.href = `/api/gstr1/pdf?rtn_prd=${encodeURIComponent(p)}`;
+  },
+
+  downloadExcel() {
+    const p = document.getElementById('period1Select')?.value || '';
+    if (p) window.location.href = `/api/gstr1/excel?rtn_prd=${encodeURIComponent(p)}`;
+  },
+
+  downloadJson() {
+    const p = document.getElementById('period1Select')?.value || '';
+    if (p) window.location.href = `/api/gstr1/json?rtn_prd=${encodeURIComponent(p)}`;
+  },
+
+  cancelBulkDownload() {
+    if (this._bulkAbort) {
+      this._bulkAbort.abort();
+      this._bulkAbort = null;
+    }
+  },
+
+  async bulkDownload() {
+    const fromPrd = document.getElementById('bulk1FromSelect')?.value || '';
+    const toPrd = document.getElementById('bulk1ToSelect')?.value || '';
+    const fmt = document.getElementById('bulk1FormatSelect')?.value || 'excel';
+    const btn = document.getElementById('bulk1DownloadBtn');
+    const alertBox = document.getElementById('bulk1Alert');
+    const progWrap = document.getElementById('bulk1ProgressWrap');
+    const progText = document.getElementById('bulk1ProgressText');
+    const progPct = document.getElementById('bulk1ProgressPct');
+    const progFill = document.getElementById('bulk1ProgressFill');
+
+    if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
+    let folder = '';
+    try {
+      const pick = await GSTApp.api.chooseFolder();
+      if (!pick || !pick.folder) return;
+      folder = pick.folder;
+    } catch (err) {
+      if (alertBox) { alertBox.className = 'alert err'; alertBox.textContent = err.message || 'Folder selection cancelled.'; }
+      return;
+    }
+
+    if (btn) btn.disabled = true;
+    if (progWrap) progWrap.classList.remove('hidden');
+    if (progText) progText.textContent = 'Downloading GSTR-1 files...';
+    if (progPct) progPct.textContent = '50%';
+    if (progFill) progFill.style.width = '50%';
+
+    try {
+      const res = await GSTApp.api.bulkGstr1Save({ from_prd: fromPrd, to_prd: toPrd, format: fmt, folder });
+      if (progPct) progPct.textContent = '100%';
+      if (progFill) progFill.style.width = '100%';
+      const savedCnt = (res.saved || []).length;
+      const errCnt = (res.errors || []).length;
+      if (progText) progText.textContent = `Saved ${savedCnt} file(s) to ${res.folder}`;
+      if (alertBox) {
+        alertBox.className = errCnt ? 'alert warn' : 'alert ok';
+        alertBox.textContent = `Saved ${savedCnt} file(s)${errCnt ? ` (${errCnt} period(s) failed)` : ''}.`;
+      }
+    } catch (err) {
+      if (alertBox) { alertBox.className = 'alert err'; alertBox.textContent = err.message || 'Bulk download failed.'; }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  },
+};

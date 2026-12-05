@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-preload="1">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GST Workspace — Portal Client &amp; GSTR-3B Downloader</title>
+  <script>
+    window.__INITIAL_AUTH__ = {{ initial_auth | tojson }};
+    (function () {
+      var t = localStorage.getItem('gst_theme');
+      if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+      if (localStorage.getItem('gst_sidebar_collapsed') === '1') document.documentElement.setAttribute('data-sidebar', 'collapsed');
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='assets/icons/logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="/modules/gstr3b/static/css/gstr3b.css">
+  <link rel="stylesheet" href="/modules/gstr2b/static/css/gstr2b.css">
+  <link rel="stylesheet" href="/modules/gstr1/static/css/gstr1.css">
+  <link rel="stylesheet" href="/modules/gstr7/static/css/gstr7.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+</head>
+<body>
+  {% set iv = initial_auth.initial_view %}
+  {% set app_ok = initial_auth.app_authenticated %}
+  {% set gst_ok = initial_auth.gst_authenticated %}
+  {% set is_tds = initial_auth.is_tds %}
+  {% set ac = initial_auth.active_client %}
+  {% set us = initial_auth.ustatus or {} %}
+  {% set titles = {
+    'app-login': 'Administrator Login',
+    'clients': 'Client Management',
+    'auth': 'GST Portal Login',
+    'dashboard': 'Dashboard',
+    'gstr3b': 'GSTR-3B Workspace',
+    'gstr2b': 'GSTR-2B Workspace',
+    'gstr1': 'GSTR-1 Workspace',
+    'gstr7': 'GSTR-7 Workspace',
+    'settings': 'Settings'
+  } %}
+
+  <aside id="sidebar" class="sidebar">
+    <div class="brand">
+      <img class="brand-logo" src="{{ url_for('static', filename='assets/icons/logo.svg') }}" alt="GST Workspace">
+      <div class="brand-text">
+        <strong>GST Workspace</strong>
+        <span>Taxpayer Portal Client</span>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="Primary navigation">
+      <button class="nav-btn gst-only {{ '' if gst_ok else 'hidden' }} {{ 'active' if iv == 'dashboard' else '' }}" data-view="dashboard" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+        <span class="nav-label">Dashboard</span>
+      </button>
+      <button class="nav-btn app-only {{ '' if app_ok else 'hidden' }} {{ 'active' if iv == 'clients' else '' }}" data-view="clients" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span class="nav-label">Client Management</span>
+      </button>
+      <button class="nav-btn app-only {{ '' if app_ok else 'hidden' }} {{ 'active' if iv == 'auth' else '' }}" data-view="auth" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span class="nav-label">GST Account</span>
+      </button>
+      <button class="nav-btn gst-only tp-only {{ '' if (gst_ok and not is_tds) else 'hidden' }} {{ 'active' if iv == 'gstr3b' else '' }}" data-view="gstr3b" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+        <span class="nav-label">GSTR-3B Workspace</span>
+      </button>
+      <button class="nav-btn gst-only tp-only {{ '' if (gst_ok and not is_tds) else 'hidden' }} {{ 'active' if iv == 'gstr2b' else '' }}" data-view="gstr2b" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v18H3z"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+        <span class="nav-label">GSTR-2B Workspace</span>
+      </button>
+      <button class="nav-btn gst-only tp-only {{ '' if (gst_ok and not is_tds) else 'hidden' }} {{ 'active' if iv == 'gstr1' else '' }}" data-view="gstr1" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="M9 15h6"/></svg>
+        <span class="nav-label">GSTR-1 Workspace</span>
+      </button>
+      <button class="nav-btn gst-only tds-only {{ '' if (gst_ok and is_tds) else 'hidden' }} {{ 'active' if iv == 'gstr7' else '' }}" data-view="gstr7" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        <span class="nav-label">GSTR-7 Workspace</span>
+      </button>
+      <button class="nav-btn app-only {{ '' if app_ok else 'hidden' }} {{ 'active' if iv == 'settings' else '' }}" data-view="settings" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.78 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span class="nav-label">Settings</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <button id="themeToggleBtn" class="btn sec" type="button" title="Switch Theme" aria-label="Switch Theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        <span class="sidebar-foot-text">Switch Theme</span>
+      </button>
+      <button id="sidebarLogoutBtn" class="btn danger gst-only {{ '' if gst_ok else 'hidden' }}" type="button" title="GST Logout" aria-label="GST Logout">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <span class="sidebar-foot-text">GST Logout</span>
+      </button>
+      <button id="appLogoutBtn" class="btn sec app-only {{ '' if app_ok else 'hidden' }}" type="button" title="App Logout" aria-label="App Logout">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span class="sidebar-foot-text">App Logout</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="sidebarToggleBtn" class="btn sec" type="button" aria-label="Toggle Menu">&#9776;</button>
+        <div>
+          <strong id="pageTitle">{{ titles.get(iv, 'GST Workspace') }}</strong>
+          <span id="appAdminLabel" class="muted" style="margin-left:10px; font-size:12px;">{{ ('Admin: ' ~ initial_auth.app_user.username) if app_ok and initial_auth.app_user else '' }}</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        {% set ac_label = (ac.client_name ~ ' • ' ~ ac.gst_trade_name) if (ac and ac.gst_trade_name) else (ac.client_name if ac else 'N/A') %}
+        {% set gstin_val = us.get('gstin') or (ac.gstin if ac else '') %}
+        <span id="activeClientPill" class="pill ok {{ '' if (app_ok and ac) else 'hidden' }}">Client: {{ ac_label }}</span>
+        <span id="sessionPill" class="pill {{ 'ok' if gst_ok else 'warn' }} app-only {{ '' if app_ok else 'hidden' }}"><span class="dot"></span><span id="sessionPillText">{{ 'GST Connected' if gst_ok else 'GST Disconnected' }}</span></span>
+        <span id="gstinPill" class="pill app-only {{ '' if gst_ok else 'hidden' }}">GSTIN: {{ gstin_val or 'N/A' }}</span>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- APPLICATION ADMIN LOGIN -->
+      <section id="view-app-login" class="view {{ 'active' if iv == 'app-login' else '' }}">
+        <div class="card" style="max-width:460px; margin:32px auto; width:100%;">
+          <div class="card-head">
+            <div>
+              <h2>Workspace Administrator Login</h2>
+              <div class="muted">Sign in to access saved GST clients and portal tools</div>
+            </div>
+          </div>
+          <div class="form-grid" style="grid-template-columns:1fr;">
+            <div>
+              <label for="appUsername">Username</label>
+              <input id="appUsername" type="text" autocomplete="username" placeholder="Enter administrator username">
+            </div>
+            <div>
+              <label for="appPassword">Password</label>
+              <input id="appPassword" type="password" autocomplete="current-password" placeholder="Enter administrator password">
+            </div>
+          </div>
+          <div class="actions">
+            <button id="appLoginBtn" class="btn" type="button">Sign In to Workspace</button>
+          </div>
+          <div id="appAuthAlert" class="alert"></div>
+        </div>
+      </section>
+
+      <!-- CLIENT MANAGEMENT -->
+      <section id="view-clients" class="view {{ 'active' if iv == 'clients' else '' }}">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Client Information Management</h2>
+              <div class="muted">Saved GST client profiles with encrypted credentials and one-click CAPTCHA login</div>
+            </div>
+            <div class="actions no-top">
+              <button id="clientsBackupBtn" class="btn sec" type="button">Create Backup</button>
+              <button id="addClientBtn" class="btn" type="button">+ Add Client</button>
+            </div>
+          </div>
+
+          <div class="form-grid" style="margin-bottom:14px;">
+            <div>
+              <label for="clientSearchInput">Search Clients</label>
+              <input id="clientSearchInput" type="search" placeholder="Search by Client Name, Trade Name, GSTIN, or Username...">
+            </div>
+          </div>
+
+          <div id="clientsSkeleton" class="hidden" style="padding:12px 0;">
+            <div class="skeleton" style="width:100%; height:36px;"></div>
+            <div class="skeleton" style="width:100%; height:36px;"></div>
+            <div class="skeleton" style="width:100%; height:36px;"></div>
+          </div>
+          <div id="clientsEmpty" class="empty">No GST clients saved yet. Click <strong>+ Add Client</strong> to add your first client.</div>
+          <div id="clientsTableWrap" class="table-wrap hidden">
+            <table>
+              <thead>
+                <tr>
+                  <th>Sr. No.</th>
+                  <th>Client Name</th>
+                  <th>GST Trade Name</th>
+                  <th>GSTIN</th>
+                  <th>GST Username</th>
+                  <th>Status</th>
+                  <th>Created Date</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="clientsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- DASHBOARD -->
+      <section id="view-dashboard" class="view {{ 'active' if iv == 'dashboard' else '' }}">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Taxpayer Overview</h2>
+              <div class="muted">Live portal metadata (unavailable fields are shown as N/A)</div>
+            </div>
+            <div class="actions no-top">
+              <button class="btn sec" type="button" data-nav="clients">Switch Client</button>
+              <button class="btn sec" type="button" data-nav="auth">GST Session</button>
+              <button class="btn gst-only hidden" type="button" data-nav="gstr3b">Open GSTR-3B</button>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card"><div class="stat-label">GSTIN</div><div id="stat-gstin" class="stat-val">N/A</div></div>
+            <div class="stat-card"><div class="stat-label">Legal Name</div><div id="stat-legal" class="stat-val">N/A</div></div>
+            <div class="stat-card"><div class="stat-label">Trade Name</div><div id="stat-trade" class="stat-val">N/A</div></div>
+            <div class="stat-card"><div class="stat-label">Session Status</div><div id="stat-session" class="stat-val">Not Connected</div></div>
+            <div class="stat-card"><div class="stat-label">Last Login</div><div id="stat-lastlogin" class="stat-val">N/A</div></div>
+            <div class="stat-card"><div class="stat-label">GSTR-3B Scheme</div><div id="stat-freq" class="stat-val">N/A</div></div>
+            <div class="stat-card"><div class="stat-label">Selected FY / Period</div><div id="stat-period" class="stat-val">N/A</div></div>
+            <div class="stat-card"><div class="stat-label">GSTR-3B Filing Status</div><div id="stat-filing" class="stat-val">N/A</div></div>
+            <div class="stat-card"><div class="stat-label">ARN / Filing Date</div><div id="stat-arn" class="stat-val">N/A</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Recent Filing Snapshot</h2>
+            <span class="muted">Source: <code>/returns/auth/api/filingsnapshot</code></span>
+          </div>
+          <div id="snapshotContainer">
+            <div class="empty">Sign in via GST Account to load your filing snapshot.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GST ACCOUNT & AUTH -->
+      <section id="view-auth" class="view {{ 'active' if iv == 'auth' else '' }}">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>GST Portal Authentication</h2>
+              <div class="muted">Select a client for one-click credential retrieval or sign in manually</div>
+            </div>
+            <div class="actions no-top">
+              <button class="btn sec" type="button" data-nav="clients">Choose Saved Client</button>
+            </div>
+          </div>
+
+          <div id="selectedClientBanner" class="client-banner hidden">
+            <div>
+              <div style="font-weight:700;">Selected Client: <span id="selClientName">N/A</span></div>
+              <div class="muted" style="font-size:12.5px; margin-top:3px;">
+                GSTIN: <code id="selClientGstin">N/A</code> &bull;
+                Username: <strong id="selClientUser">N/A</strong>
+              </div>
+            </div>
+            <button id="changeClientBtn" class="btn sec" type="button">Change Client</button>
+          </div>
+
+          <div id="authActiveWrap" class="{{ '' if gst_ok else 'hidden' }}">
+            <div class="alert ok show" id="authActiveSummary">Connected to GST Portal.</div>
+            <div class="actions">
+              <button id="refreshSessionBtn" class="btn sec" type="button">Refresh Session</button>
+              <button id="authLogoutBtn" class="btn danger" type="button">Logout GST Session</button>
+            </div>
+          </div>
+
+          <div id="authFormWrap" class="{{ 'hidden' if gst_ok else '' }}">
+            <div class="captcha-row">
+              <div>
+                <label for="captchaInput">GST Portal CAPTCHA</label>
+                <input id="captchaInput" type="text" placeholder="Enter CAPTCHA characters" autocomplete="off">
+              </div>
+              <div class="captcha-box">
+                <div id="captchaSkeleton" class="skeleton" style="width:140px; height:36px; margin-bottom:0;"></div>
+                <img id="captchaImg" class="captcha-img hidden" alt="GST CAPTCHA">
+              </div>
+              <button id="refreshCaptchaBtn" class="btn sec" type="button">Refresh CAPTCHA</button>
+            </div>
+
+            <div class="actions">
+              <button id="loginBtn" class="btn" type="button">Sign In to GST Portal</button>
+              <button id="updateClientPwdBtn" class="btn sec hidden" type="button">Change Password for Selected Company</button>
+            </div>
+
+            <details id="manualLoginDetails" style="margin-top:16px;">
+              <summary class="muted" style="cursor:pointer;">Manual Username / Password or Chrome Cookie Import</summary>
+              <div class="form-grid" style="margin-top:12px;">
+                <div>
+                  <label for="username">GST Portal Username</label>
+                  <input id="username" type="text" autocomplete="username" placeholder="Enter GST username">
+                </div>
+                <div>
+                  <label for="password">GST Portal Password</label>
+                  <div class="pwd-wrap">
+                    <input id="password" type="password" autocomplete="current-password" placeholder="Enter GST password">
+                    <button id="togglePwdBtn" class="pwd-toggle" type="button">Show</button>
+                  </div>
+                </div>
+              </div>
+
+              <hr class="sep">
+              <label for="cookieHeader">Import Chrome Session Cookie Header</label>
+              <textarea id="cookieHeader" rows="2" placeholder="AuthToken=...; JSESSIONID=..."></textarea>
+              <div class="actions">
+                <button id="cookieBtn" class="btn sec" type="button">Validate &amp; Use Chrome Cookies</button>
+              </div>
+            </details>
+          </div>
+
+          <div id="authAlert" class="alert"></div>
+        </div>
+      </section>
+
+      <!-- GSTR-3B WORKSPACE -->
+      <section id="view-gstr3b" class="view {{ 'active' if iv == 'gstr3b' else '' }}">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>GSTR-3B Return Workspace</h2>
+              <div class="muted">Select Financial Year and Return Period from your GST portal account</div>
+            </div>
+            <div class="actions no-top">
+              <span id="gstrFreqBadge" class="pill hidden">Scheme: N/A</span>
+              <button id="openBulkModalBtn" class="btn sec" type="button">Bulk Download GSTR-3B</button>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div>
+              <label for="fySelect">Financial Year</label>
+              <select id="fySelect"></select>
+            </div>
+            <div>
+              <label for="periodSelect">Return Period</label>
+              <select id="periodSelect"></select>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button id="downloadGstr3bBtn" class="btn sec" type="button" disabled>DOWNLOAD GSTR3B</button>
+            <button id="quickJsonBtn" class="btn sec" type="button" disabled>Download JSON</button>
+          </div>
+
+          <div id="gstrAlert" class="alert"></div>
+        </div>
+
+        <div id="gstrSkeleton" class="card hidden">
+          <div class="skeleton" style="width:40%;"></div>
+          <div class="skeleton" style="width:100%; height:44px;"></div>
+          <div class="skeleton" style="width:100%; height:140px;"></div>
+        </div>
+
+        <div id="gstrContentCard" class="card">
+          <div id="gstrEmpty" class="empty">Select a Financial Year and Return Period above to load GSTR-3B automatically.</div>
+          <div id="gstrSheetWrap" class="hidden"></div>
+        </div>
+      </section>
+
+      <!-- GSTR-2B WORKSPACE -->
+      <section id="view-gstr2b" class="view {{ 'active' if iv == 'gstr2b' else '' }}">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>GSTR-2B Auto-drafted ITC Statement</h2>
+              <div class="muted">View ITC summary, supplier summary, all invoices with rate breakups, and export PDF / Excel</div>
+            </div>
+            <div class="actions no-top">
+              <span id="gstr2bFreqBadge" class="pill hidden">Filing Mode: N/A</span>
+              <button id="openBulk2bModalBtn" class="btn sec" type="button">Bulk Download GSTR-2B</button>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div>
+              <label for="fy2bSelect">Financial Year</label>
+              <select id="fy2bSelect"></select>
+            </div>
+            <div>
+              <label for="period2bSelect">Return Period</label>
+              <select id="period2bSelect"></select>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button id="download2bPdfBtn" class="btn sec" type="button" disabled>DOWNLOAD GSTR-2B SUMMARY (PDF)</button>
+            <button id="download2bExcelBtn" class="btn sec" type="button" disabled>DOWNLOAD GSTR-2B DETAILS (EXCEL)</button>
+            <button id="download2bJsonBtn" class="btn sec" type="button" disabled>Download JSON</button>
+          </div>
+
+          <div id="gstr2bAlert" class="alert"></div>
+        </div>
+
+        <div id="gstr2bSkeleton" class="card hidden">
+          <div class="skeleton" style="width:40%;"></div>
+          <div class="skeleton" style="width:100%; height:44px;"></div>
+          <div class="skeleton" style="width:100%; height:140px;"></div>
+        </div>
+
+        <div id="gstr2bContentCard" class="card">
+          <div id="gstr2bEmpty" class="empty">Select a Financial Year and Return Period above to load GSTR-2B automatically.</div>
+          <div id="gstr2bSheetWrap" class="hidden"></div>
+        </div>
+      </section>
+
+      <!-- GSTR-1 WORKSPACE -->
+      <section id="view-gstr1" class="view {{ 'active' if iv == 'gstr1' else '' }}">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>GSTR-1 Outward Supplies (Regular Monthly / QRMP-IFF &amp; Composition)</h2>
+              <div class="muted">View section-wise summary, counterparty invoices, item rates, and export PDF / Excel / JSON</div>
+            </div>
+            <div class="actions no-top">
+              <span id="gstr1FreqBadge" class="pill hidden">Filing Mode: N/A</span>
+              <button id="openBulk1ModalBtn" class="btn sec" type="button">Bulk Download GSTR-1</button>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div>
+              <label for="fy1Select">Financial Year</label>
+              <select id="fy1Select"></select>
+            </div>
+            <div>
+              <label for="period1Select">Return Period</label>
+              <select id="period1Select"></select>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button id="download1PdfBtn" class="btn sec" type="button" disabled>DOWNLOAD GSTR-1 SUMMARY (PDF)</button>
+            <button id="download1ExcelBtn" class="btn sec" type="button" disabled>DOWNLOAD GSTR-1 DETAILS (EXCEL)</button>
+            <button id="download1JsonBtn" class="btn sec" type="button" disabled>Download JSON</button>
+          </div>
+
+          <div id="gstr1Alert" class="alert"></div>
+        </div>
+
+        <div id="gstr1Skeleton" class="card hidden">
+          <div class="skeleton" style="width:40%;"></div>
+          <div class="skeleton" style="width:100%; height:44px;"></div>
+          <div class="skeleton" style="width:100%; height:140px;"></div>
+        </div>
+
+        <div id="gstr1ContentCard" class="card">
+          <div id="gstr1Empty" class="empty">Select a Financial Year and Return Period above to load GSTR-1 automatically.</div>
+          <div id="gstr1SheetWrap" class="hidden"></div>
+        </div>
+      </section>
+
+      <!-- GSTR-7 WORKSPACE (TAX DEDUCTOR TDS ONLY) -->
+      <section id="view-gstr7" class="view {{ 'active' if iv == 'gstr7' else '' }}">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>GSTR-7 Monthly TDS Return</h2>
+              <div class="muted">View Table 3 (TDS), Table 4 (TDSA) deductee details, and export PDF / Excel / JSON</div>
+            </div>
+            <div class="actions no-top">
+              <span id="gstr7FreqBadge" class="pill hidden">Filing Mode: Monthly (TDS • GSTR-7)</span>
+              <button id="openBulk7ModalBtn" class="btn sec" type="button">Bulk Download GSTR-7</button>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div>
+              <label for="fy7Select">Financial Year</label>
+              <select id="fy7Select"></select>
+            </div>
+            <div>
+              <label for="period7Select">Return Period</label>
+              <select id="period7Select"></select>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button id="download7PdfBtn" class="btn sec" type="button" disabled>DOWNLOAD GSTR-7 SUMMARY (PDF)</button>
+            <button id="download7ExcelBtn" class="btn sec" type="button" disabled>DOWNLOAD GSTR-7 DETAILS (EXCEL)</button>
+            <button id="download7JsonBtn" class="btn sec" type="button" disabled>Download JSON</button>
+          </div>
+
+          <div id="gstr7Alert" class="alert"></div>
+        </div>
+
+        <div id="gstr7Skeleton" class="card hidden">
+          <div class="skeleton" style="width:40%;"></div>
+          <div class="skeleton" style="width:100%; height:44px;"></div>
+          <div class="skeleton" style="width:100%; height:140px;"></div>
+        </div>
+
+        <div id="gstr7ContentCard" class="card">
+          <div id="gstr7Empty" class="empty">Select a Financial Year and Return Period above to load GSTR-7 automatically.</div>
+          <div id="gstr7SheetWrap" class="hidden"></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="view-settings" class="view {{ 'active' if iv == 'settings' else '' }}">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Workspace Settings</h2>
+              <div class="muted">Theme, layout preferences, and local storage paths</div>
+            </div>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-card"><div class="stat-label">Appearance</div><div class="stat-val" id="settingsThemeVal">Dark</div></div>
+            <div class="stat-card"><div class="stat-label">Database Path</div><div class="stat-val">src/resources/database/</div></div>
+            <div class="stat-card"><div class="stat-label">Exports Folder</div><div class="stat-val">src/resources/exports/</div></div>
+            <div class="stat-card"><div class="stat-label">Backups Folder</div><div class="stat-val">src/resources/backups/</div></div>
+          </div>
+          <div class="actions">
+            <button id="settingsThemeBtn" class="btn sec" type="button">Toggle Dark / Light Theme</button>
+            <button id="settingsSidebarBtn" class="btn sec" type="button">Toggle Compact Sidebar</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Administrator Security</h2>
+              <div class="muted">Update local application login username and password (stored as salted PBKDF2-SHA256 hash)</div>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label for="curAdminPwd">Current Password</label>
+              <input id="curAdminPwd" type="password" placeholder="Enter current password">
+            </div>
+            <div>
+              <label for="newAdminUser">New Username (optional)</label>
+              <input id="newAdminUser" type="text" placeholder="Leave blank to keep current">
+            </div>
+            <div>
+              <label for="newAdminPwd">New Password (optional)</label>
+              <input id="newAdminPwd" type="password" placeholder="Minimum 6 characters">
+            </div>
+          </div>
+          <div class="actions">
+            <button id="changeAdminCredBtn" class="btn" type="button">Update Credentials</button>
+          </div>
+          <div id="adminCredAlert" class="alert"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Database &amp; Encryption Key Backup</h2>
+              <div class="muted">Back up and restore client profiles and master encryption key</div>
+            </div>
+            <div class="actions no-top">
+              <button id="settingsBackupBtn" class="btn sec" type="button">Create Backup Now</button>
+            </div>
+          </div>
+          <div id="backupList"><div class="muted">Loading backups...</div></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toastWrap" class="toast-wrap"></div>
+
+  <!-- GST LOGOUT CONFIRM MODAL -->
+  <div id="logoutModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>Confirm GST Logout</h2>
+      <p class="muted">This will end your GST Portal session and clear cached GST session data from memory.</p>
+      <div class="actions modal-actions">
+        <button id="cancelLogoutBtn" class="btn sec" type="button">Cancel</button>
+        <button id="confirmLogoutBtn" class="btn danger" type="button">Logout</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT CLIENT MODAL -->
+  <div id="clientModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="clientModalTitle">
+    <div class="modal modal-wide">
+      <div class="card-head">
+        <div>
+          <h2 id="clientModalTitle">Add GST Client</h2>
+          <div id="clientPwdHint" class="muted">Encrypted at rest using master key outside database.</div>
+        </div>
+        <button id="closeClientModalBtn" class="btn sec modal-close" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="form-grid">
+        <div>
+          <label for="clientUserInput">GST Username</label>
+          <input id="clientUserInput" type="text" placeholder="GST Portal username">
+        </div>
+        <div>
+          <label for="clientPwdInput">GST Password</label>
+          <input id="clientPwdInput" type="password" placeholder="Enter GST Portal password">
+        </div>
+        <div>
+          <label for="clientNameInput">Client Name (Optional)</label>
+          <input id="clientNameInput" type="text" placeholder="Auto-loads from GST Portal after login">
+        </div>
+        <div>
+          <label for="clientStatusSelect">Status</label>
+          <select id="clientStatusSelect">
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+        </div>
+        <div id="clientTradeWrap">
+          <label for="clientTradeInput">GST Trade Name</label>
+          <input id="clientTradeInput" type="text" placeholder="Auto-loads after GST login">
+        </div>
+        <div id="clientGstinWrap">
+          <label for="clientGstinInput">GSTIN</label>
+          <input id="clientGstinInput" type="text" maxlength="15" placeholder="Auto-loads after GST login">
+        </div>
+      </div>
+      <div id="clientModalAlert" class="alert"></div>
+      <div class="actions modal-actions">
+        <button id="cancelClientModalBtn" class="btn sec" type="button">Cancel</button>
+        <button id="saveClientBtn" class="btn" type="button">Save Client</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DELETE CLIENT CONFIRM MODAL -->
+  <div id="deleteClientModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>Delete Client</h2>
+      <p id="deleteClientSummary" class="muted">Are you sure you want to delete this client?</p>
+      <div class="actions modal-actions">
+        <button id="cancelDeleteClientBtn" class="btn sec" type="button">Cancel</button>
+        <button id="confirmDeleteClientBtn" class="btn danger" type="button">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BULK DOWNLOAD GSTR-3B MODAL -->
+  <div id="bulkModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="bulkModalTitle">
+    <div class="modal modal-wide">
+      <div class="card-head" style="flex-wrap:nowrap; align-items:flex-start;">
+        <div>
+          <h2 id="bulkModalTitle">Bulk Download GSTR-3B Tool</h2>
+          <div id="bulkModalSubtitle" class="muted">Select a Financial Year &amp; Period range — asks for your destination folder every time before saving PDFs</div>
+        </div>
+        <button id="closeBulkModalBtn" class="btn sec modal-close" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="actions no-top" style="margin-bottom:12px;">
+        <button class="btn sec" type="button" data-bulk3b-preset="curr_fy">Current FY</button>
+        <button class="btn sec" type="button" data-bulk3b-preset="prev_fy">Previous FY</button>
+        <button class="btn sec" type="button" data-bulk3b-preset="last_3">Last 3 Months</button>
+        <button class="btn sec" type="button" data-bulk3b-preset="last_6">Last 6 Months</button>
+      </div>
+      <div class="form-grid">
+        <div>
+          <label for="bulkFromFySelect">From Financial Year</label>
+          <select id="bulkFromFySelect"></select>
+        </div>
+        <div>
+          <label id="bulkFromLabel" for="bulkFromSelect">From Month</label>
+          <select id="bulkFromSelect"></select>
+        </div>
+        <div>
+          <label for="bulkToFySelect">To Financial Year</label>
+          <select id="bulkToFySelect"></select>
+        </div>
+        <div>
+          <label id="bulkToLabel" for="bulkToSelect">To Month</label>
+          <select id="bulkToSelect"></select>
+        </div>
+      </div>
+      <div id="bulkProgressWrap" class="bulk-progress-wrap hidden">
+        <div class="bulk-progress-meta">
+          <span id="bulkProgressText">Starting...</span>
+          <span id="bulkProgressPct">0%</span>
+        </div>
+        <div class="bulk-progress-bar"><div id="bulkProgressFill" class="bulk-progress-fill"></div></div>
+      </div>
+      <div id="bulkAlert" class="alert"></div>
+      <div class="actions modal-actions">
+        <button id="cancelBulkModalBtn" class="btn sec" type="button">Cancel</button>
+        <button id="bulkDownloadBtn" class="btn" type="button">Bulk Download GSTR-3B PDFs</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BULK DOWNLOAD GSTR-2B MODAL -->
+  <div id="bulk2bModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="bulk2bModalTitle">
+    <div class="modal modal-wide">
+      <div class="card-head" style="flex-wrap:nowrap; align-items:flex-start;">
+        <div>
+          <h2 id="bulk2bModalTitle">Bulk Download GSTR-2B Tool</h2>
+          <div class="muted">Select Financial Year &amp; Months and export format — asks for your destination folder every time</div>
+        </div>
+        <button id="closeBulk2bModalBtn" class="btn sec modal-close" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="actions no-top" style="margin-bottom:12px;">
+        <button class="btn sec" type="button" data-bulk2b-preset="curr_fy">Current FY</button>
+        <button class="btn sec" type="button" data-bulk2b-preset="prev_fy">Previous FY</button>
+        <button class="btn sec" type="button" data-bulk2b-preset="last_3">Last 3 Months</button>
+        <button class="btn sec" type="button" data-bulk2b-preset="last_6">Last 6 Months</button>
+      </div>
+      <div class="form-grid">
+        <div>
+          <label for="bulk2bFromFySelect">From Financial Year</label>
+          <select id="bulk2bFromFySelect"></select>
+        </div>
+        <div>
+          <label for="bulk2bFromSelect">From Month</label>
+          <select id="bulk2bFromSelect"></select>
+        </div>
+        <div>
+          <label for="bulk2bToFySelect">To Financial Year</label>
+          <select id="bulk2bToFySelect"></select>
+        </div>
+        <div>
+          <label for="bulk2bToSelect">To Month</label>
+          <select id="bulk2bToSelect"></select>
+        </div>
+        <div>
+          <label for="bulk2bFormatSelect">Export Format</label>
+          <select id="bulk2bFormatSelect">
+            <option value="excel">Details Excel (.xlsx)</option>
+            <option value="pdf">Summary PDF (.pdf)</option>
+            <option value="both">Both (Excel + PDF)</option>
+          </select>
+        </div>
+      </div>
+      <div id="bulk2bProgressWrap" class="bulk-progress-wrap hidden">
+        <div class="bulk-progress-meta">
+          <span id="bulk2bProgressText">Starting...</span>
+          <span id="bulk2bProgressPct">0%</span>
+        </div>
+        <div class="bulk-progress-bar"><div id="bulk2bProgressFill" class="bulk-progress-fill"></div></div>
+      </div>
+      <div id="bulk2bAlert" class="alert"></div>
+      <div class="actions modal-actions">
+        <button id="cancelBulk2bModalBtn" class="btn sec" type="button">Cancel</button>
+        <button id="bulk2bDownloadBtn" class="btn" type="button">Bulk Download GSTR-2B</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BULK DOWNLOAD GSTR-1 MODAL -->
+  <div id="bulk1Modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="bulk1ModalTitle">
+    <div class="modal modal-wide">
+      <div class="card-head" style="flex-wrap:nowrap; align-items:flex-start;">
+        <div>
+          <h2 id="bulk1ModalTitle">Bulk Download GSTR-1 Tool</h2>
+          <div class="muted">Select Financial Year &amp; Months and export format</div>
+        </div>
+        <button id="closeBulk1ModalBtn" class="btn sec modal-close" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="actions no-top" style="margin-bottom:12px;">
+        <button class="btn sec" type="button" data-bulk1-preset="curr_fy">Current FY</button>
+        <button class="btn sec" type="button" data-bulk1-preset="prev_fy">Previous FY</button>
+        <button class="btn sec" type="button" data-bulk1-preset="last_3">Last 3 Months</button>
+        <button class="btn sec" type="button" data-bulk1-preset="last_6">Last 6 Months</button>
+      </div>
+      <div class="form-grid">
+        <div>
+          <label for="bulk1FromFySelect">From Financial Year</label>
+          <select id="bulk1FromFySelect"></select>
+        </div>
+        <div>
+          <label for="bulk1FromSelect">From Month</label>
+          <select id="bulk1FromSelect"></select>
+        </div>
+        <div>
+          <label for="bulk1ToFySelect">To Financial Year</label>
+          <select id="bulk1ToFySelect"></select>
+        </div>
+        <div>
+          <label for="bulk1ToSelect">To Month</label>
+          <select id="bulk1ToSelect"></select>
+        </div>
+        <div>
+          <label for="bulk1FormatSelect">Export Format</label>
+          <select id="bulk1FormatSelect">
+            <option value="excel">Details Excel (.xlsx)</option>
+            <option value="pdf">Summary PDF (.pdf)</option>
+            <option value="both">Both (Excel + PDF)</option>
+          </select>
+        </div>
+      </div>
+      <div id="bulk1ProgressWrap" class="bulk-progress-wrap hidden">
+        <div class="bulk-progress-meta">
+          <span id="bulk1ProgressText">Starting...</span>
+          <span id="bulk1ProgressPct">0%</span>
+        </div>
+        <div class="bulk-progress-bar"><div id="bulk1ProgressFill" class="bulk-progress-fill"></div></div>
+      </div>
+      <div id="bulk1Alert" class="alert"></div>
+      <div class="actions modal-actions">
+        <button id="cancelBulk1ModalBtn" class="btn sec" type="button">Cancel</button>
+        <button id="bulk1DownloadBtn" class="btn" type="button">Bulk Download GSTR-1</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD GSTR-7 TDS VOUCHER MODAL -->
+  <div id="add7Modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="add7ModalTitle">
+    <div class="modal modal-wide">
+      <div class="card-head" style="flex-wrap:nowrap; align-items:flex-start;">
+        <div>
+          <h2 id="add7ModalTitle">GSTR-7 TDS Details — Add Voucher</h2>
+          <div class="muted">Save Table 3 TDS invoice directly to GST Portal for the selected Return Period</div>
+        </div>
+        <button id="closeAdd7ModalBtn" class="btn sec modal-close" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="form-grid">
+        <div class="gstr7-suggest-wrap">
+          <label for="add7Ctin">GSTIN of Deductee *</label>
+          <input id="add7Ctin" type="text" maxlength="15" autocomplete="off" placeholder="15-character GSTIN">
+          <div id="add7CtinSuggest" class="gstr7-suggest-menu hidden"></div>
+        </div>
+        <div>
+          <label for="add7Name">Receiver Name (Auto-Lookup)</label>
+          <input id="add7Name" type="text" readonly style="opacity:0.8; cursor:not-allowed;" placeholder="Auto-filled from GST Portal">
+        </div>
+        <div>
+          <label for="add7Inum">Invoice / Document No. *</label>
+          <input id="add7Inum" type="text" placeholder="e.g. 2026-27/1141">
+        </div>
+        <div>
+          <label for="add7Idt">Invoice / Document Date (DD-MM-YYYY) *</label>
+          <div class="gstr7-date-wrap">
+            <input id="add7Idt" type="text" maxlength="10" inputmode="numeric" autocomplete="off" placeholder="DD-MM-YYYY">
+            <input id="add7IdtPicker" type="date" class="gstr7-date-picker-hidden" tabindex="-1" aria-hidden="true">
+            <button id="add7IdtCalBtn" class="gstr7-cal-btn" type="button" title="Pick Date" aria-label="Open Calendar">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label for="add7Ival">Invoice / Document Value (₹) *</label>
+          <input id="add7Ival" type="text" inputmode="decimal" value="0.00" placeholder="0.00">
+        </div>
+        <div>
+          <label for="add7AmtDed">Amount Paid to Deductee (Taxable Base ₹) *</label>
+          <input id="add7AmtDed" type="text" inputmode="decimal" value="0.00" placeholder="0.00">
+        </div>
+        <div>
+          <label for="add7Igst">Integrated Tax (₹)</label>
+          <input id="add7Igst" type="text" inputmode="decimal" value="0.00" placeholder="0.00">
+        </div>
+        <div>
+          <label for="add7Cgst">Central Tax (₹)</label>
+          <input id="add7Cgst" type="text" inputmode="decimal" value="0.00" placeholder="0.00">
+        </div>
+        <div>
+          <label for="add7Sgst">State/UT Tax (₹)</label>
+          <input id="add7Sgst" type="text" inputmode="decimal" value="0.00" placeholder="0.00">
+        </div>
+      </div>
+      <div class="actions no-top" style="margin-top:10px;">
+        <button id="add7LookupBtn" class="btn sec" type="button">Lookup Deductee Name</button>
+        <button id="add7AutoTdsBtn" class="btn sec" type="button">Auto-Calc 2% TDS</button>
+      </div>
+      <div id="add7Alert" class="alert"></div>
+      <div class="actions modal-actions">
+        <button id="cancelAdd7ModalBtn" class="btn sec" type="button">Cancel</button>
+        <button id="saveAdd7Btn" class="btn" type="button">Save TDS Voucher</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BULK DOWNLOAD GSTR-7 MODAL -->
+  <div id="bulk7Modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="bulk7ModalTitle">
+    <div class="modal modal-wide">
+      <div class="card-head" style="flex-wrap:nowrap; align-items:flex-start;">
+        <div>
+          <h2 id="bulk7ModalTitle">Bulk Download GSTR-7 Tool</h2>
+          <div class="muted">Select Financial Year &amp; Months and export format</div>
+        </div>
+        <button id="closeBulk7ModalBtn" class="btn sec modal-close" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="form-grid">
+        <div><label for="bulk7FromFySelect">From Financial Year</label><select id="bulk7FromFySelect"></select></div>
+        <div><label for="bulk7FromSelect">From Month</label><select id="bulk7FromSelect"></select></div>
+        <div><label for="bulk7ToFySelect">To Financial Year</label><select id="bulk7ToFySelect"></select></div>
+        <div><label for="bulk7ToSelect">To Month</label><select id="bulk7ToSelect"></select></div>
+        <div>
+          <label for="bulk7FormatSelect">Export Format</label>
+          <select id="bulk7FormatSelect">
+            <option value="excel">Details Excel (.xlsx)</option>
+            <option value="pdf">Summary PDF (.pdf)</option>
+            <option value="both">Both (Excel + PDF)</option>
+          </select>
+        </div>
+      </div>
+      <div id="bulk7ProgressWrap" class="bulk-progress-wrap hidden">
+        <div class="bulk-progress-meta"><span id="bulk7ProgressText">Starting...</span><span id="bulk7ProgressPct">0%</span></div>
+        <div class="bulk-progress-bar"><div id="bulk7ProgressFill" class="bulk-progress-fill"></div></div>
+      </div>
+      <div id="bulk7Alert" class="alert"></div>
+      <div class="actions modal-actions">
+        <button id="cancelBulk7ModalBtn" class="btn sec" type="button">Cancel</button>
+        <button id="bulk7DownloadBtn" class="btn" type="button">Bulk Download GSTR-7</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/notifications.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/api.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/clients.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+  <script src="/modules/gstr3b/static/js/gstr3b.js"></script>
+  <script src="/modules/gstr2b/static/js/gstr2b.js"></script>
+  <script src="/modules/gstr1/static/js/gstr1.js"></script>
+  <script src="/modules/gstr7/static/js/gstr7.js"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

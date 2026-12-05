@@ -1,0 +1,57 @@
+/* Single-sheet GST Portal 7-tile GSTR-3B layout */
+.gstr-tiles-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.gstr-tile {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.gstr-tile-head {
+  background: #0f2c59;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 12px 14px;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+}
+.gstr-tile-body {
+  padding: 14px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+.gstr-kv-label {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+.gstr-kv-val {
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+.amt-zero {
+  color: var(--muted);
+  font-weight: 400;
+}
+.amt-nonzero {
+  color: var(--accent);
+  font-weight: 700;
+}
+.sheet-section {
+  margin-top: 20px;
+}
+@media (max-width: 980px) {
+  .gstr-tiles-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .gstr-tiles-grid { grid-template-columns: 1fr; }
+}

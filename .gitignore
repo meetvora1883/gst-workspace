@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+sample_data/
+src/resources/database/*.db*
+src/resources/security/*
+src/resources/backups/*
+src/resources/exports/*.pdf
+src/resources/exports/*.xlsx
+src/resources/temp/*
+src/resources/logs/*.log
+!src/resources/exports/.gitkeep
+!src/resources/temp/.gitkeep
+!src/resources/logs/.gitkeep

@@ -1,0 +1,115 @@
+<div class="f1 menuList" data-ng-show="!expanded && !hidemenu" id="siteDis" data-toggle="tooltip" data-placement="top" data-ng-class="{'disabled' :udata.disableMenu}">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-2 col-md-2 col-sm-2 col-xs-12 no-mobile">
+                <a class="fhead" ng-attr-target="{{(servers.STATIC_WEB === true) ? undefined : '_blank'}}" data-ng-href="{{servers.GST_CONTENT_R1_URL}}/about/gst/history" data-ng-class="{'disabledanchor' :udata.disableMenu}">About GST</a>
+                <ul>
+                    <!--<li><a ng-attr-target="{{(servers.STATIC_WEB === true) ? undefined : '_blank'}}" data-ng-href="{{servers.GST_CONTENT_R1_URL}}/about/vision">Vision and Mission</a></li>
+					<li><a ng-attr-target="{{(servers.STATIC_WEB === true) ? undefined : '_blank'}}" data-ng-href="{{servers.GST_CONTENT_R1_URL}}/about/citizencharter">Citizen Charter</a></li>-->
+                    <li><a ng-attr-target="{{(servers.STATIC_WEB === true) ? undefined : '_blank'}}" data-ng-href="{{servers.GST_CONTENT_R1_URL}}/about/gst/council" data-ng-class="{'disabledanchor' :udata.disableMenu}">GST Council Structure</a></li>
+                    <li><a ng-attr-target="{{(servers.STATIC_WEB === true) ? undefined : '_blank'}}" data-ng-href="{{servers.GST_CONTENT_R1_URL}}/about/gst/history" data-ng-class="{'disabledanchor' :udata.disableMenu}">GST History</a></li>
+                </ul>
+            </div>
+            <div class="col-lg-2 col-md-2 col-sm-2 col-xs-12 no-mobile">
+                <a class="fhead" ng-attr-target="{{(servers.STATIC_WEB === true) ? undefined : '_blank'}}" data-ng-href="{{servers.GST_CONTENT_R1_URL}}/policies/website" data-ng-class="{'disabledanchor' :udata.disableMenu}">Website Policies</a>
+                <ul>
+                    <li><a ng-attr-target="{{(servers.STATIC_WEB === true) ? undefined : '_blank'}}" data-ng-href="{{servers.GST_CONTENT_R1_URL}}/policies/website" data-ng-class="{'disabledanchor' :udata.disableMenu}">Website Policy</a></li>
+                    <li><a ng-attr-target="{{(servers.STATIC_WEB === true) ? undefined : '_blank'}}" data-ng-href="{{servers.GST_CONTENT_R1_URL}}/policies/termsandconditions" data-ng-class="{'disabledanchor' :udata.disableMenu}">Terms and Conditions</a></li>
+                    <li><a ng-attr-target="{{(servers.STATIC_WEB === true) ? undefined : '_blank'}}" data-ng-href="{{servers.GST_CONTENT_R1_URL}}/policies/hyperlink" data-ng-class="{'disabledanchor' :udata.disableMenu}">Hyperlink Policy</a></li>
+                    <li><a ng-attr-target="{{(servers.STATIC_WEB === true) ? undefined : '_blank'}}" data-ng-href="{{servers.GST_CONTENT_R1_URL}}/policies/disclaimer" data-ng-class="{'disabledanchor' :udata.disableMenu}">Disclaimer</a></li>
+                </ul>
+
+            </div>
+            <div class="col-lg-2 col-md-2 col-sm-2 col-xs-12 no-mobile">
+                <a class="fhead" ng-attr-target="{{(servers.STATIC_WEB === true) ? undefined : '_blank'}}" data-ng-href="{{servers.GST_CONTENT_R1_URL}}/help/relatedsites" data-ng-class="{'disabledanchor' :udata.disableMenu}">Related Sites</a>
+                <ul>
+                    <li><a data-popup="true" data-ng-href="http://www.cbic.gov.in/" data-ng-class="{'disabledanchor' :udata.disableMenu}">Central Board 
+					of Indirect Taxes and Customs</a></li>
+                    <li><a ng-attr-target="{{(servers.STATIC_WEB === true) ? undefined : '_blank'}}" data-ng-href="{{servers.GST_CONTENT_R1_URL}}/help/statevat" data-ng-class="{'disabledanchor' :udata.disableMenu}">State
+							Tax Websites</a></li>
+                    <li><a data-popup="true" data-ng-href="https://www.india.gov.in/" data-ng-class="{'disabledanchor' :udata.disableMenu}">National
+							Portal</a></li>
+                </ul>
+            </div>
+            <div class="col-lg-3 col-md-3 col-sm-2 col-xs-12 help no-mobile">
+                <a class="fhead" data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/HelpandTaxpayer/HelpandTaxpayerfacilities" target="_self" data-ng-class="{'disabledanchor' :udata.disableMenu}">Help and Taxpayer Facilities</a>
+                <ul>
+                    <li> <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/system/" target="_self" data-ng-class="{'disabledanchor' :udata.disableMenu}">System Requirements</a></li>
+                    <li> <a data-ng-href="{{servers.GST_CONTENT_R1_URL}}/help/helpmodules/" target="_self" data-ng-class="{'disabledanchor' :udata.disableMenu}">GST Knowledge Portal</a></li>
+                    <li> <a data-popup="true" href="https://www.youtube.com/c/GoodsandServicesTaxNetwork" target="_blank" data-ng-class="{'disabledanchor' :udata.disableMenu}">GST Media</a></li>
+
+
+                    <li data-ng-if="udata && udata.utype!=='TC'"><a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/sitemap" target="_self" data-ng-class="{'disabledanchor' :udata.disableMenu}">Site Map</a></li>
+                    <li data-ng-if="udata && udata.utype=='TC'"><a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/auth/sitemap" target="_self" data-ng-class="{'disabledanchor' :udata.disableMenu}">Site Map</a></li>
+                    <li data-ng-if="!udata"><a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/sitemap" target="_self" data-ng-class="{'disabledanchor' :udata.disableMenu}">Site Map</a></li>
+                    <li><a data-ng-href="{{servers.GST_SERVICES_R1_URL}}/services/grievanceNodalOfficer" target="_self" data-ng-class="{'disabledanchor' :udata.disableMenu}">Grievance Nodal Officers  </a></li>
+                    <li><a data-popup="true" data-ng-href="https://gstn.org.in/empaneled-companies" target="_blank" data-ng-class="{'disabledanchor' :udata.disableMenu}">Free Accounting and Billing Services</a></li>
+                    <li><a data-popup="true" data-ng-href="https://gstn.org.in/gsp-ecosystem" target="_blank" data-ng-class="{'disabledanchor' :udata.disableMenu}">GST Suvidha Providers</a></li>
+
+                </ul>
+
+            </div>
+            <div class="col-lg-3 col-md-3 col-sm-3 col-xs-12 cont no-mobile scl">
+                <a class="fhead" ng-attr-target="{{(servers.STATIC_WEB === true) ? undefined : '_blank'}}" data-ng-href="{{servers.GST_CONTENT_R1_URL}}/contact" data-ng-class="{'disabledanchor' :udata.disableMenu}">Contact Us</a>
+                <ul>
+                    <li>
+                        <span class="contact">Help Desk Number: <br>1800-103-4786</span>
+                    </li>
+                    <!-- <li>
+						<a data-popup="true" data-ng-if="!udata" data-ng-href="//www.entrust.com/ssl-certificates/" target="_blank" data-ng-click="seal()"><img src="{{servers.GST_CONTENT_R1_URL}}\uiassets\images\entrustSeal.png" alt="Loading..." ></a>
+					</li> -->
+                    <li>
+                        <span class="contact">Log/Track Your Issue:<br></span><a data-popup="true" href="https://selfservice.gstsystem.in/" title="Grievance Redressal Portal for GST" target="_blank" data-ng-class="{'disabledanchor' :udata.disableMenu}">Grievance Redressal Portal for GST</a>
+                    </li>
+                    <li class="social">
+                        <a data-popup="true" href="//www.facebook.com/Goods-and-Services-Tax-1674179706229522/?fref=ts" title="Facebook" data-ng-class="{'disabledanchor' :udata.disableMenu}"><span><img data-ng-src="{{servers.GST_STATIC_R1_URL}}/uiassets/images/Facebook.svg"></span></a>
+                        <a data-popup="true" href="//www.youtube.com/channel/UCFYpOk92qurlO5t-Z_y-bOQ" title="Youtube" data-ng-class="{'disabledanchor' :udata.disableMenu}"><span><img data-ng-src="{{servers.GST_STATIC_R1_URL}}/uiassets/images/Youtube.svg"></span></a>
+                        <a data-popup="true" href="//twitter.com/Infosys_GSTN" title="Twitter" data-ng-class="{'disabledanchor' :udata.disableMenu}"><span><img data-ng-src="{{servers.GST_STATIC_R1_URL}}/uiassets/images/X.svg"></span></a>
+                        <a data-popup="true" href="//www.linkedin.com/company/gstn-official/about/?viewAsMember=true" title="Linkedin" data-ng-class="{'disabledanchor' :udata.disableMenu}"><span><img data-ng-src="{{servers.GST_STATIC_R1_URL}}/uiassets/images/Linkedin.svg"></span></a>
+                    </li>
+                    <div data-ng-if="udata" id="entrust-net-seal"><a href="https://www.entrust.net/customer/profile.cfm?domain=*.gst.gov.in&lang=en" target="_blank" data-ng-class="{'disabledanchor' :udata.disableMenu}"><img data-ng-src="{{servers.GST_CONTENT_R1_URL}}\uiassets\images\entrustseal.png" border="0" alt="Secured By Entrust, SSL (Secure Sockets Layer). Verify"></a></div>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="f2">
+    <div class="container">
+        <div class="row">
+            <div class="col-xs-12">
+                <p>&copy;&nbsp;{{FY}}&nbsp;Goods and Services Tax Network</p>
+                <p>Site Last Updated on {{servers.LAST_UPDATED_DATE}}</p>
+                <p>Designed & Developed by GSTN</p>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="f3">
+    <div class="container">
+        <div class="row">
+            <div class="col-xs-12">
+                <p class="site">Site best viewed at 1024 x 768 resolution in Microsoft Edge, Google Chrome 49+, Firefox 45+ and Safari 6+</p>
+            </div>
+        </div>
+    </div>
+</div>
+<style>
+    .disabled {
+        cursor: not-allowed !important;
+        opacity: 0.6;
+    }
+
+    .menuList .disabled:active {
+        pointer-events: none;
+    }
+
+    .menuList .disabledanchor {
+        cursor: not-allowed;
+        pointer-events: none;
+    }
+</style>
+<script>
+    $(document).on('click', '.disabled', function() {
+        return false;
+    });
+</script>

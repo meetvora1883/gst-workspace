@@ -1,0 +1,17 @@
+@media (max-width: 820px) {
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    transform: translateX(-100%);
+  }
+  .sidebar.mobile-open {
+    transform: translateX(0);
+  }
+  .content {
+    padding: 14px;
+  }
+  .topbar {
+    padding: 12px 14px;
+  }
+}
