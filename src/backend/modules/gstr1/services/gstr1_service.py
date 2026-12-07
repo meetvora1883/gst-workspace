@@ -306,6 +306,13 @@ class GSTR1Service:
 
     def add_b2b_invoice(self, payload: dict[str, Any]) -> dict[str, Any]:
         """Add a GSTR-1 B2B invoice via GET invoice/check + POST /returns/auth/api/gstr1/invoice/add."""
+        return self._submit_b2b_invoice(payload, is_edit=False)
+
+    def edit_b2b_invoice(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Edit an existing GSTR-1 B2B invoice via POST /returns/auth/api/gstr1/invoice/edit."""
+        return self._submit_b2b_invoice(payload, is_edit=True)
+
+    def _submit_b2b_invoice(self, payload: dict[str, Any], is_edit: bool = False) -> dict[str, Any]:
         period = validate_rtn_prd(payload.get("rtn_prd"))
         ctin = validate_gstin(payload.get("ctin"))
         inum = str(payload.get("inum") or "").strip()
@@ -350,12 +357,12 @@ class GSTR1Service:
                 raise PermissionError("Not logged in to GST portal.")
             gstin = str((self.session_service.ustatus or {}).get("gstin") or "")
 
-        # Optional duplicate check (matches portal workflow)
-        dup = self.check_invoice_duplicate(period, inum, "B2B")
-        if not dup.get("available"):
-            if payload.get("skip_if_exists"):
-                return {"saved": False, "skipped": True, "rtn_prd": period, "ctin": ctin, "inum": inum, "reason": dup.get("message") or f"Invoice {inum} already exists on GST Portal."}
-            raise ValueError(dup.get("message") or f"Invoice {inum} already exists for {period}.")
+        if not is_edit:
+            dup = self.check_invoice_duplicate(period, inum, "B2B")
+            if not dup.get("available"):
+                if payload.get("skip_if_exists"):
+                    return {"saved": False, "skipped": True, "rtn_prd": period, "ctin": ctin, "inum": inum, "reason": dup.get("message") or f"Invoice {inum} already exists on GST Portal."}
+                raise ValueError(dup.get("message") or f"Invoice {inum} already exists for {period}.")
 
         itms_payload: list[dict[str, Any]] = []
         for num, rt in GSTR1_RATE_SLABS:
@@ -399,16 +406,52 @@ class GSTR1Service:
                 }
             ],
         }
-        res = self._post_json(f"{RETURNS_BASE}/returns/auth/api/gstr1/invoice/add", add_body, referer)
+        endpoint = "edit" if is_edit else "add"
+        res = self._post_json(f"{RETURNS_BASE}/returns/auth/api/gstr1/invoice/{endpoint}", add_body, referer)
         if res.get("status") != 1:
             err = res.get("error") or {}
-            raise ValueError(err.get("detailMessage") or err.get("message") or "Failed to add GSTR-1 B2B invoice.")
+            raise ValueError(err.get("detailMessage") or err.get("message") or f"Failed to {endpoint} GSTR-1 B2B invoice.")
 
         with self.client.lock:
             self.session_service.last_gstr1_bundle = None
         if self.database is not None and gstin:
             self.database.upsert_gstr1_recipient(gstin, ctin, str(payload.get("recipient_name") or ""))
         return {"saved": True, "rtn_prd": period, "ctin": ctin, "inum": inum, "portal_response": res.get("data")}
+
+    @staticmethod
+    def _fy_start_year(idt: str, period: str) -> str:
+        clean = str(idt or "").strip().replace("/", "-")
+        parts = clean.split("-")
+        if len(parts) == 3 and parts[1].isdigit() and parts[2].isdigit():
+            m, y = int(parts[1]), int(parts[2])
+            return str(y if m >= 4 else y - 1)
+        m, y = int(period[:2]), int(period[2:])
+        return str(y if m >= 4 else y - 1)
+
+    def delete_b2b_invoice(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Delete a GSTR-1 B2B invoice via GET /returns/auth/api/gstr1/invoice/delete."""
+        period = validate_rtn_prd(payload.get("rtn_prd"))
+        ctin = validate_gstin(payload.get("ctin"))
+        inum = str(payload.get("inum") or "").strip()
+        idt = str(payload.get("idt") or "").strip()
+        sec = str(payload.get("section") or "B2B").strip().upper()
+        uploaded_by = str(payload.get("uploaded_by") or "SU").strip().upper()
+        if not inum:
+            raise ValueError("Invoice number is required for deletion.")
+        fy = self._fy_start_year(idt, period)
+        inum_key = inum if inum.endswith(f"_{fy}") else f"{inum}_{fy}"
+        url = (
+            f"{RETURNS_BASE}/returns/auth/api/gstr1/invoice/delete"
+            f"?rtn_prd={period}&sec_name={quote(sec)}&uploaded_by={quote(uploaded_by)}"
+            f"&ctin={quote(ctin)}&inum={quote(inum_key)}"
+        )
+        res = self._get_json(url, f"{RETURNS_BASE}/returns/auth/gstr1")
+        if res.get("status") != 1:
+            err = res.get("error") or {}
+            raise ValueError(err.get("detailMessage") or err.get("message") or "Failed to delete GSTR-1 invoice.")
+        with self.client.lock:
+            self.session_service.last_gstr1_bundle = None
+        return {"deleted": True, "rtn_prd": period, "ctin": ctin, "inum": inum}
 
     def lookup_hsn(self, code: str) -> list[dict[str, str]]:
         clean = "".join(ch for ch in str(code or "") if ch.isdigit())
@@ -419,14 +462,27 @@ class GSTR1Service:
         items = res.get("data") or []
         return [{"code": str(i.get("c") or ""), "desc": str(i.get("n") or "")} for i in items if isinstance(i, dict)]
 
+    def _fetch_raw_hsn_lists(self, period: str) -> dict[str, list[dict[str, Any]]]:
+        referer = f"{RETURNS_BASE}/returns/auth/gstr1"
+        res = self._get_json(f"{RETURNS_BASE}/returns/auth/api/gstr1/invoice?rtn_prd={period}&sec_name=HSN", referer)
+        data = res.get("data") or {}
+        proc = data.get("processedInvoice") or []
+        hsn_b2b: list[dict[str, Any]] = []
+        hsn_b2c: list[dict[str, Any]] = []
+        for grp in proc:
+            if isinstance(grp, dict):
+                hsn_b2b.extend([dict(x) for x in (grp.get("hsn_b2b") or []) if isinstance(x, dict)])
+                hsn_b2c.extend([dict(x) for x in (grp.get("hsn_b2c") or []) if isinstance(x, dict)])
+        return {"hsn_b2b": hsn_b2b, "hsn_b2c": hsn_b2c}
+
     def save_hsn_summary(self, payload: dict[str, Any]) -> dict[str, Any]:
-        """Save Table 12 HSN Summary (hsn_b2b / hsn_b2c) via POST /returns/auth/api/gstr1/invoice/add."""
+        """Upsert a Table 12 HSN Summary row (preserving existing rows) via POST /returns/auth/api/gstr1/invoice/add."""
         period = validate_rtn_prd(payload.get("rtn_prd"))
         supply_kind = str(payload.get("supply_kind") or "B2B").strip().upper()
         hsn_sc = str(payload.get("hsn_sc") or "").strip()
         desc = str(payload.get("desc") or "").strip()
         user_desc = str(payload.get("user_desc") or desc).strip()
-        uqc = str(payload.get("uqc") or "NOS").strip().upper()
+        uqc = str(payload.get("uqc") or "NOS").strip().upper().split("-", 1)[0].strip()
         rt = float(payload.get("rt") or 0.0)
         qty = round(float(payload.get("qty") or 0.0), 2)
         txval = round(float(payload.get("txval") or 0.0), 2)
@@ -438,17 +494,23 @@ class GSTR1Service:
             raise ValueError("HSN/SAC code is required.")
         if txval <= 0:
             raise ValueError("Taxable value must be greater than 0.")
-        if payload.get("skip_if_exists"):
-            uqc_code = uqc.split("-", 1)[0].strip().upper()
-            try:
-                for ex in self._fetch_flat_section(period, "HSN", f"{RETURNS_BASE}/returns/auth/gstr1"):
-                    ex_uqc = str(ex.get("uqc") or "").split("-", 1)[0].strip().upper()
-                    ex_rt = round(float(ex.get("rt") or 0), 2)
-                    ex_sk = "B2C" if "b2c" in str(ex.get("section") or ex.get("hsn_type") or "").lower() else "B2B"
-                    if str(ex.get("hsn_sc") or "").strip() == hsn_sc and ex_uqc == uqc_code and ex_rt == round(rt, 2) and ex_sk == supply_kind:
-                        return {"saved": False, "skipped": True, "rtn_prd": period, "hsn_sc": hsn_sc, "reason": "HSN row already exists on GST Portal."}
-            except Exception:
-                pass
+
+        try:
+            lists = self._fetch_raw_hsn_lists(period)
+        except Exception:
+            lists = {"hsn_b2b": [], "hsn_b2c": []}
+        key = "hsn_b2c" if supply_kind == "B2C" else "hsn_b2b"
+        target_list = lists[key]
+
+        def _same_hsn(r: dict[str, Any]) -> bool:
+            return (
+                str(r.get("hsn_sc") or "").strip() == hsn_sc
+                and str(r.get("uqc") or "").split("-", 1)[0].strip().upper() == uqc
+                and round(float(r.get("rt") or 0), 2) == round(rt, 2)
+            )
+
+        if payload.get("skip_if_exists") and any(_same_hsn(r) for r in target_list):
+            return {"saved": False, "skipped": True, "rtn_prd": period, "hsn_sc": hsn_sc, "reason": "HSN row already exists on GST Portal."}
 
         entry = {
             "hsn_sc": hsn_sc,
@@ -464,8 +526,13 @@ class GSTR1Service:
             "csamt": f"{csamt:.2f}",
             "num": 1,
         }
-        key = "hsn_b2c" if supply_kind == "B2C" else "hsn_b2b"
-        body = {"fp": period, "hsn": {key: [entry]}}
+        updated = [r for r in target_list if not _same_hsn(r)]
+        updated.append(entry)
+        for idx, r in enumerate(updated, start=1):
+            r["num"] = idx
+        lists[key] = updated
+
+        body = {"fp": period, "hsn": lists}
         res = self._post_json(f"{RETURNS_BASE}/returns/auth/api/gstr1/invoice/add", body, f"{RETURNS_BASE}/returns/auth/gstr1")
         if res.get("status") != 1:
             err = res.get("error") or {}
@@ -474,32 +541,36 @@ class GSTR1Service:
             self.session_service.last_gstr1_bundle = None
         return {"saved": True, "rtn_prd": period, "hsn_sc": hsn_sc, "portal_response": res.get("data")}
 
-    def save_doc_issued(self, payload: dict[str, Any]) -> dict[str, Any]:
-        """Save Table 13 Documents Issued via POST /returns/auth/api/gstr1/invoice/add."""
+    def delete_hsn_row(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Delete a Table 12 HSN Summary row and post updated list to GST Portal."""
         period = validate_rtn_prd(payload.get("rtn_prd"))
-        doc_num = int(payload.get("doc_num") or 1)
-        doc_typ = str(payload.get("doc_typ") or "Invoices for outward supply").strip()
-        sr_from = str(payload.get("from") or "").strip()
-        sr_to = str(payload.get("to") or "").strip()
-        totnum = int(payload.get("totnum") or 0)
-        cancel = int(payload.get("cancel") or 0)
-        net_issue = max(0, totnum - cancel)
-        if not sr_from or not sr_to:
-            raise ValueError("From and To serial numbers are required.")
-        if totnum <= 0:
-            raise ValueError("Total number of documents must be greater than 0.")
-        if payload.get("skip_if_exists"):
-            try:
-                for ex in self._fetch_flat_section(period, "DOC", f"{RETURNS_BASE}/returns/auth/gstr1"):
-                    if (
-                        int(ex.get("doc_num") or 1) == doc_num
-                        and str(ex.get("from") or "").strip().upper() == sr_from.upper()
-                        and str(ex.get("to") or "").strip().upper() == sr_to.upper()
-                    ):
-                        return {"saved": False, "skipped": True, "rtn_prd": period, "doc_num": doc_num, "reason": "Document range already exists on GST Portal."}
-            except Exception:
-                pass
+        supply_kind = str(payload.get("supply_kind") or "B2B").strip().upper()
+        hsn_sc = str(payload.get("hsn_sc") or "").strip()
+        uqc = str(payload.get("uqc") or "").strip().upper().split("-", 1)[0].strip()
+        rt = round(float(payload.get("rt") or 0.0), 2)
+        if not hsn_sc:
+            raise ValueError("HSN/SAC code is required.")
+        lists = self._fetch_raw_hsn_lists(period)
+        key = "hsn_b2c" if supply_kind == "B2C" else "hsn_b2b"
+        lists[key] = [
+            r for r in lists[key]
+            if not (
+                str(r.get("hsn_sc") or "").strip() == hsn_sc
+                and (not uqc or str(r.get("uqc") or "").split("-", 1)[0].strip().upper() == uqc)
+                and round(float(r.get("rt") or 0), 2) == rt
+            )
+        ]
+        for idx, r in enumerate(lists[key], start=1):
+            r["num"] = idx
+        res = self._post_json(f"{RETURNS_BASE}/returns/auth/api/gstr1/invoice/add", {"fp": period, "hsn": lists}, f"{RETURNS_BASE}/returns/auth/gstr1")
+        if res.get("status") != 1:
+            err = res.get("error") or {}
+            raise ValueError(err.get("detailMessage") or err.get("message") or "Failed to delete HSN row.")
+        with self.client.lock:
+            self.session_service.last_gstr1_bundle = None
+        return {"deleted": True, "rtn_prd": period, "hsn_sc": hsn_sc}
 
+    def _fetch_raw_doc_det(self, period: str) -> list[dict[str, Any]]:
         doc_types = [
             (1, "Invoices for outward supply"),
             (2, "Invoices for inward supply from unregistered person"),
@@ -514,12 +585,54 @@ class GSTR1Service:
             (11, "Delivery Challan in case of liquid gas"),
             (12, "Delivery Challan in cases other than by way of supply"),
         ]
-        doc_det = []
-        for num, label in doc_types:
-            if num == doc_num:
-                doc_det.append({"doc_num": num, "doc_typ": doc_typ or label, "docs": [{"from": sr_from, "to": sr_to, "totnum": str(totnum), "cancel": str(cancel), "net_issue": net_issue}]})
-            else:
-                doc_det.append({"doc_num": num, "doc_typ": label, "docs": []})
+        by_num: dict[int, dict[str, Any]] = {num: {"doc_num": num, "doc_typ": label, "docs": []} for num, label in doc_types}
+        try:
+            res = self._get_json(f"{RETURNS_BASE}/returns/auth/api/gstr1/invoice?inum=DOC&rtn_prd={period}&sec_name=DOC", f"{RETURNS_BASE}/returns/auth/gstr1")
+            data = res.get("data") or {}
+            doc_issue = data.get("doc_issue") or {}
+            for grp in doc_issue.get("doc_det") or []:
+                if isinstance(grp, dict) and grp.get("doc_num") in by_num:
+                    by_num[int(grp["doc_num"])]["docs"] = [dict(d) for d in (grp.get("docs") or []) if isinstance(d, dict)]
+        except Exception:
+            pass
+        return [by_num[num] for num, _ in doc_types]
+
+    def save_doc_issued(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Upsert a Table 13 Documents Issued row (preserving existing rows) via POST /returns/auth/api/gstr1/invoice/add."""
+        period = validate_rtn_prd(payload.get("rtn_prd"))
+        doc_num = int(payload.get("doc_num") or 1)
+        doc_typ = str(payload.get("doc_typ") or "Invoices for outward supply").strip()
+        sr_from = str(payload.get("from") or "").strip()
+        sr_to = str(payload.get("to") or "").strip()
+        totnum = int(payload.get("totnum") or 0)
+        cancel = int(payload.get("cancel") or 0)
+        net_issue = max(0, totnum - cancel)
+        if not sr_from or not sr_to:
+            raise ValueError("From and To serial numbers are required.")
+        if totnum <= 0:
+            raise ValueError("Total number of documents must be greater than 0.")
+
+        doc_det = self._fetch_raw_doc_det(period)
+        new_entry = {"from": sr_from, "to": sr_to, "totnum": str(totnum), "cancel": str(cancel), "net_issue": net_issue}
+        for grp in doc_det:
+            if grp["doc_num"] == doc_num:
+                if doc_typ:
+                    grp["doc_typ"] = doc_typ
+                exists = any(
+                    str(d.get("from") or "").strip().upper() == sr_from.upper()
+                    and str(d.get("to") or "").strip().upper() == sr_to.upper()
+                    for d in grp["docs"]
+                )
+                if payload.get("skip_if_exists") and exists:
+                    return {"saved": False, "skipped": True, "rtn_prd": period, "doc_num": doc_num, "reason": "Document range already exists on GST Portal."}
+                grp["docs"] = [
+                    d for d in grp["docs"]
+                    if not (
+                        str(d.get("from") or "").strip().upper() == sr_from.upper()
+                        and str(d.get("to") or "").strip().upper() == sr_to.upper()
+                    )
+                ]
+                grp["docs"].append(new_entry)
 
         body = {"fp": period, "doc_issue": {"doc_det": doc_det}}
         res = self._post_json(f"{RETURNS_BASE}/returns/auth/api/gstr1/invoice/add", body, f"{RETURNS_BASE}/returns/auth/gstr1")
@@ -529,6 +642,30 @@ class GSTR1Service:
         with self.client.lock:
             self.session_service.last_gstr1_bundle = None
         return {"saved": True, "rtn_prd": period, "doc_num": doc_num, "portal_response": res.get("data")}
+
+    def delete_doc_row(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Delete a Table 13 Documents Issued row and post updated doc_det to GST Portal."""
+        period = validate_rtn_prd(payload.get("rtn_prd"))
+        doc_num = int(payload.get("doc_num") or 1)
+        sr_from = str(payload.get("from") or "").strip().upper()
+        sr_to = str(payload.get("to") or "").strip().upper()
+        doc_det = self._fetch_raw_doc_det(period)
+        for grp in doc_det:
+            if grp["doc_num"] == doc_num:
+                grp["docs"] = [
+                    d for d in grp["docs"]
+                    if not (
+                        str(d.get("from") or "").strip().upper() == sr_from
+                        and str(d.get("to") or "").strip().upper() == sr_to
+                    )
+                ]
+        res = self._post_json(f"{RETURNS_BASE}/returns/auth/api/gstr1/invoice/add", {"fp": period, "doc_issue": {"doc_det": doc_det}}, f"{RETURNS_BASE}/returns/auth/gstr1")
+        if res.get("status") != 1:
+            err = res.get("error") or {}
+            raise ValueError(err.get("detailMessage") or err.get("message") or "Failed to delete Document Issued row.")
+        with self.client.lock:
+            self.session_service.last_gstr1_bundle = None
+        return {"deleted": True, "rtn_prd": period, "doc_num": doc_num}
 
     def fetch_invoice_rates(
         self, rtn_prd: str, ctin: str, inum: str, section: str = "B2B"

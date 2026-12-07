@@ -307,7 +307,75 @@ GSTApp.gstr1 = {
 
     if (this.mainTab === 'summary') {
       const secs = bundle.summary_sections || [];
+      const cntBySec = {};
+      secs.forEach(s => { cntBySec[String(s.sec_name || '').toUpperCase()] = Number(s.ttl_rec || 0); });
+      const addTiles = [
+        { sec: 'B2B', label: '4A, 4B, 6B, 6C - B2B, SEZ, DE Invoices', cnt: (cntBySec.B2B || 0) + (cntBySec.SEZWP || 0) + (cntBySec.SEZWOP || 0) + (cntBySec.DE || 0) },
+        { sec: 'B2CL', label: '5 - B2C (Large) Invoices', cnt: cntBySec.B2CL || 0 },
+        { sec: 'EXP', label: '6A - Exports Invoices', cnt: cntBySec.EXP || 0 },
+        { sec: 'B2CS', label: '7 - B2C (Others)', cnt: cntBySec.B2CS || 0 },
+        { sec: 'NIL', label: '8A, 8B, 8C, 8D - Nil Rated Supplies', cnt: cntBySec.NIL || 0 },
+        { sec: 'CDNR', label: '9B - Credit / Debit Notes (Registered)', cnt: cntBySec.CDNR || 0 },
+        { sec: 'CDNUR', label: '9B - Credit / Debit Notes (Unregistered)', cnt: cntBySec.CDNUR || 0 },
+        { sec: 'AT', label: '11A(1), 11A(2) - Tax Liability (Advances Received)', cnt: cntBySec.AT || 0 },
+        { sec: 'TXPD', label: '11B(1), 11B(2) - Adjustment of Advances', cnt: cntBySec.TXPD || 0 },
+        { sec: 'HSN', label: '12 - HSN-wise summary of outward supplies', cnt: cntBySec.HSN || 0 },
+        { sec: 'DOC', label: '13 - Documents Issued', cnt: cntBySec.DOC || 0 },
+        { sec: 'SUPECOM', label: '14 - Supplies made through ECO', cnt: cntBySec.SUPECOM || 0 },
+        { sec: 'ECOM', label: '15 - Supplies U/s 9(5)', cnt: cntBySec.ECOM || 0 },
+      ];
+      const amendTiles = [
+        { sec: 'B2BA', label: '9A - Amended B2B Invoices', cnt: cntBySec.B2BA || 0 },
+        { sec: 'B2CLA', label: '9A - Amended B2C (Large) Invoices', cnt: cntBySec.B2CLA || 0 },
+        { sec: 'EXPA', label: '9A - Amended Exports Invoices', cnt: cntBySec.EXPA || 0 },
+        { sec: 'CDNRA', label: '9C - Amended Credit/Debit Notes (Reg)', cnt: cntBySec.CDNRA || 0 },
+        { sec: 'CDNURA', label: '9C - Amended Credit/Debit Notes (Unreg)', cnt: cntBySec.CDNURA || 0 },
+        { sec: 'B2CSA', label: '10 - Amended B2C (Others)', cnt: cntBySec.B2CSA || 0 },
+        { sec: 'ATA', label: '11A - Amended Tax Liability (Advances)', cnt: cntBySec.ATA || 0 },
+        { sec: 'TXPDA', label: '11B - Amended Adjustment of Advances', cnt: cntBySec.TXPDA || 0 },
+      ];
+      const totalAddCnt = addTiles.reduce((a, t) => a + t.cnt, 0);
+      const isFiledLockedSum = String(bundle.bifurcation?.status || '').toUpperCase().includes('FILED');
       html += `
+        <div class="g1-portal-section">
+          <button type="button" class="g1-portal-bar" id="g1ToggleAddTiles">
+            <span>ADD RECORD DETAILS</span>
+            <span>${this._showAmendTiles === false ? '▾' : '▴'}</span>
+          </button>
+          <div class="g1-tile-grid" id="g1AddTilesGrid">
+            ${addTiles.map(t => `
+              <div class="g1-tile" data-g1-tile="${t.sec}" title="Open ${this.esc(t.label)}">
+                <div class="g1-tile-head">${this.esc(t.label)}</div>
+                <div class="g1-tile-body">
+                  <span class="g1-tile-dot ${t.cnt ? '' : 'zero'}">✓</span>
+                  <span>${t.cnt}</span>
+                </div>
+              </div>`).join('')}
+          </div>
+        </div>
+        <div class="g1-portal-section">
+          <button type="button" class="g1-portal-bar" id="g1ToggleAmendTiles">
+            <span>AMEND RECORD DETAILS</span>
+            <span>${this._showAmendTiles ? '▴' : '▾'}</span>
+          </button>
+          <div class="g1-tile-grid ${this._showAmendTiles ? '' : 'hidden'}" id="g1AmendTilesGrid">
+            ${amendTiles.map(t => `
+              <div class="g1-tile" data-g1-tile="${t.sec}">
+                <div class="g1-tile-head">${this.esc(t.label)}</div>
+                <div class="g1-tile-body">
+                  <span class="g1-tile-dot ${t.cnt ? '' : 'zero'}">✓</span>
+                  <span>${t.cnt}</span>
+                </div>
+              </div>`).join('')}
+          </div>
+        </div>
+        <div class="actions no-top" style="margin-bottom:14px; gap:10px; flex-wrap:wrap; align-items:center;">
+          <button class="btn" id="g1SumAddBtn" type="button" ${isFiledLockedSum ? 'disabled' : ''}>${isFiledLockedSum ? '🔒 Add B2B (Filed)' : '+ ADD B2B INVOICE'}</button>
+          <button class="btn secondary" id="g1SumHsnBtn" type="button" ${isFiledLockedSum ? 'disabled' : ''}>${isFiledLockedSum ? '🔒 HSN (Filed)' : '+ ADD HSN SUMMARY (12)'}</button>
+          <button class="btn secondary" id="g1SumDocBtn" type="button" ${isFiledLockedSum ? 'disabled' : ''}>${isFiledLockedSum ? '🔒 Docs (Filed)' : '+ ADD DOC ISSUED (13)'}</button>
+          <button class="btn secondary" id="g1SumBulkBtn" type="button" ${isFiledLockedSum ? 'disabled' : ''}>${isFiledLockedSum ? '🔒 Bulk Import (Filed)' : '⬆ BULK IMPORT (CSV / EXCEL)'}</button>
+          <span class="muted" style="margin-left:auto; font-size:12px;">Nil Return Eligible: <strong>${totalAddCnt === 0 && !isFiledLockedSum ? 'Yes' : 'No'}</strong></span>
+        </div>
         <div class="gstr2b-table-scroll">
           <table class="gstr2b-data-table">
             <thead>
@@ -355,6 +423,30 @@ GSTApp.gstr1 = {
         </div>`;
       wrap.innerHTML = html;
       this._bindMainTabs();
+      document.getElementById('g1ToggleAddTiles')?.addEventListener('click', () => {
+        document.getElementById('g1AddTilesGrid')?.classList.toggle('hidden');
+      });
+      document.getElementById('g1ToggleAmendTiles')?.addEventListener('click', () => {
+        this._showAmendTiles = !this._showAmendTiles;
+        document.getElementById('g1AmendTilesGrid')?.classList.toggle('hidden');
+      });
+      document.querySelectorAll('[data-g1-tile]').forEach(tile => {
+        tile.onclick = () => {
+          const sec = tile.dataset.g1Tile;
+          this.mainTab = 'all';
+          this.allSubTab = sec === 'B2B' ? 'suppliers' : 'invoices';
+          this.filterSection = sec || 'ALL';
+          this.selectedCounterparty = null;
+          this.docPage = 1;
+          this.supPage = 1;
+          this.renderSheet(this.currentBundle);
+        };
+      });
+      const bindBtn = (id, fn) => { const b = document.getElementById(id); if (b) b.onclick = fn; };
+      bindBtn('g1SumAddBtn', () => this.openAddModal(''));
+      bindBtn('g1SumHsnBtn', () => this.openHsnModal());
+      bindBtn('g1SumDocBtn', () => this.openDocModal());
+      bindBtn('g1SumBulkBtn', () => this.openBulkImportModal());
       return;
     }
 
@@ -484,6 +576,7 @@ GSTApp.gstr1 = {
                 <th>Invoice / Note No.</th><th>Date / Info</th><th>Type</th><th>POS</th><th>RCM</th>
                 <th class="num">Invoice Value (₹)</th><th class="num">Taxable Value (₹)</th>
                 <th class="num">IGST (₹)</th><th class="num">CGST (₹)</th><th class="num">SGST (₹)</th><th class="num">Cess (₹)</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -491,9 +584,11 @@ GSTApp.gstr1 = {
                 const key = `${inv.section}|${inv.ctin}|${inv.inum}`;
                 const rates = this.rateCache[key];
                 const canRate = (inv.section === 'B2B' || inv.section === 'CDNR') && inv.ctin && inv.inum;
+                const canEditDel = ['B2B', 'HSN', 'DOC'].includes(String(inv.section || '').toUpperCase());
+                const absIdx = start + idx;
                 return `
                   <tr>
-                    <td>${start + idx + 1}</td>
+                    <td>${absIdx + 1}</td>
                     <td>${this.esc(inv.section)}</td>
                     <td>${this.esc(inv.ctin)}</td>
                     <td class="gstr2b-col-name">${this.esc(inv.trdnm)}</td>
@@ -508,17 +603,24 @@ GSTApp.gstr1 = {
                     ${this.numCell(inv.cgst)}
                     ${this.numCell(inv.sgst)}
                     ${this.numCell(inv.cess)}
+                    <td>
+                      ${canEditDel ? `
+                        <div class="g1-act-wrap">
+                          <button type="button" class="g1-act-btn" data-g1-edit="${absIdx}" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : 'title="Edit record"'}>${isFiledLocked ? '🔒' : '✏️'}</button>
+                          <button type="button" class="g1-act-btn danger" data-g1-del="${absIdx}" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : 'title="Delete record"'}>${isFiledLocked ? '🔒' : '🗑️'}</button>
+                        </div>` : '<span class="muted">-</span>'}
+                    </td>
                   </tr>
                   ${rates ? `
                     <tr class="inv-rate-row">
-                      <td colspan="15">
+                      <td colspan="16">
                         <table class="inv-rate-table">
                           <thead><tr><th>Tax Rate (%)</th><th class="num">Taxable Value (₹)</th><th class="num">IGST (₹)</th><th class="num">CGST (₹)</th><th class="num">SGST (₹)</th><th class="num">Cess (₹)</th></tr></thead>
                           <tbody>${rates.map(r => `<tr><td>${r.rt}%</td>${this.numCell(r.txval)}${this.numCell(r.igst)}${this.numCell(r.cgst)}${this.numCell(r.sgst)}${this.numCell(r.cess)}</tr>`).join('')}</tbody>
                         </table>
                       </td>
                     </tr>` : ''}`;
-              }).join('') : `<tr><td colspan="15" class="muted" style="text-align:center;">No document records found.</td></tr>`}
+              }).join('') : `<tr><td colspan="16" class="muted" style="text-align:center;">No document records found.</td></tr>`}
             </tbody>
           </table>
         </div>
@@ -657,37 +759,127 @@ GSTApp.gstr1 = {
     if (bottomBulk) {
       bottomBulk.onclick = () => this.openBulkImportModal();
     }
+    const filteredList = this._getFilteredInvoices();
+    document.querySelectorAll('[data-g1-edit]').forEach(btn => {
+      btn.onclick = () => {
+        const inv = filteredList[Number(btn.dataset.g1Edit)];
+        if (inv) this.editRecord(inv);
+      };
+    });
+    document.querySelectorAll('[data-g1-del]').forEach(btn => {
+      btn.onclick = () => {
+        const inv = filteredList[Number(btn.dataset.g1Del)];
+        if (inv) this.deleteRecord(inv);
+      };
+    });
   },
 
-  openAddModal(ctin = '') {
+  async editRecord(inv) {
+    const sec = String(inv.section || '').toUpperCase();
+    if (sec === 'HSN') {
+      this.openHsnModal(inv);
+      return;
+    }
+    if (sec === 'DOC') {
+      this.openDocModal(inv);
+      return;
+    }
+    if (sec === 'B2B') {
+      await this.openAddModal(inv.ctin || '', inv);
+    }
+  },
+
+  async deleteRecord(inv) {
+    const period = document.getElementById('period1Select')?.value || this.currentPeriod || '';
+    const sec = String(inv.section || '').toUpperCase();
+    const label = sec === 'B2B' ? `${inv.ctin} / ${inv.inum}` : (sec === 'HSN' ? `HSN ${inv.hsn_sc || inv.inum}` : `${inv.from || ''} → ${inv.to || ''}`);
+    if (!confirm(`Delete ${sec} record (${label}) from GST Portal?`)) return;
+    try {
+      if (sec === 'B2B') {
+        await GSTApp.api.deleteGstr1B2BInvoice({ rtn_prd: period, ctin: inv.ctin, inum: inv.inum, idt: inv.idt, section: 'B2B' });
+      } else if (sec === 'HSN') {
+        const sk = String(inv.hsn_type || inv.inv_typ || '').toLowerCase().includes('b2c') ? 'B2C' : 'B2B';
+        await GSTApp.api.deleteGstr1Hsn({ rtn_prd: period, supply_kind: sk, hsn_sc: inv.hsn_sc || inv.inum, uqc: inv.uqc || '', rt: inv.rt || 0 });
+      } else if (sec === 'DOC') {
+        await GSTApp.api.deleteGstr1Doc({ rtn_prd: period, doc_num: inv.doc_num || 1, from: inv.from || '', to: inv.to || '' });
+      }
+      GSTApp.toast(`${sec} record deleted from GST Portal.`, 'ok');
+      await this.fetchReturn();
+    } catch (err) {
+      GSTApp.toast(err.message || `Failed to delete ${sec} record.`, 'err');
+    }
+  },
+
+  async openAddModal(ctin = '', editInv = null) {
     const modal = document.getElementById('add1Modal');
     if (!modal) return;
+    this._editingB2B = editInv ? { ctin: editInv.ctin, inum: editInv.inum } : null;
     this._recipientUserType = '';
-    const initCtin = (ctin || this.lastRecipientGstin || '').trim().toUpperCase();
-    document.getElementById('add1Ctin').value = initCtin;
-    document.getElementById('add1Name').value = '';
+    const titleEl = document.getElementById('add1Title');
+    if (titleEl) titleEl.textContent = editInv ? `GSTR-1 — Edit B2B Invoice (${editInv.inum})` : 'GSTR-1 — Add B2B Invoice (Table 4A)';
+    const saveBtn = document.getElementById('saveAdd1Btn');
+    if (saveBtn) saveBtn.textContent = editInv ? 'Update B2B Invoice' : 'Save B2B Invoice';
+
+    const initCtin = ((editInv ? editInv.ctin : ctin) || this.lastRecipientGstin || '').trim().toUpperCase();
+    const ctinEl = document.getElementById('add1Ctin');
+    const inumEl = document.getElementById('add1Inum');
+    if (ctinEl) { ctinEl.value = initCtin; ctinEl.readOnly = Boolean(editInv); }
+    document.getElementById('add1Name').value = editInv?.trdnm || '';
     document.getElementById('add1CtinSuggest')?.classList.add('hidden');
-    document.getElementById('add1Inum').value = '';
-    document.getElementById('add1Idt').value = '';
+    if (inumEl) { inumEl.value = editInv?.inum || ''; inumEl.readOnly = Boolean(editInv); }
+    document.getElementById('add1Idt').value = editInv?.idt || '';
     document.getElementById('add1IdtPicker').value = '';
     const posEl = document.getElementById('add1Pos');
     if (posEl) {
-      posEl.value = initCtin.length >= 2 ? initCtin.slice(0, 2) : (this.currentBundle?.gstin?.slice(0, 2) || '24');
+      posEl.value = editInv?.pos ? String(editInv.pos).padStart(2, '0') : (initCtin.length >= 2 ? initCtin.slice(0, 2) : (this.currentBundle?.gstin?.slice(0, 2) || '24'));
       posEl.dispatchEvent(new Event('change'));
     }
+    const typ = String(editInv?.inv_typ || 'R').toUpperCase();
     ['add1ChkDe', 'add1ChkSewp', 'add1ChkSewop', 'add1ChkRchrg', 'add1ChkCbw'].forEach(id => {
       const el = document.getElementById(id);
       if (el) { el.checked = false; el.disabled = (id === 'add1ChkCbw'); }
     });
-    document.getElementById('add1Val').value = '0.00';
+    if (editInv) {
+      if (typ === 'DE') document.getElementById('add1ChkDe').checked = true;
+      if (typ === 'SEWP') document.getElementById('add1ChkSewp').checked = true;
+      if (typ === 'SEWOP') document.getElementById('add1ChkSewop').checked = true;
+      if (String(editInv.rchrg || 'N').toUpperCase() === 'Y') document.getElementById('add1ChkRchrg').checked = true;
+      if (typ === 'CBW') document.getElementById('add1ChkCbw').checked = true;
+    }
+    document.getElementById('add1Val').value = editInv ? Number(editInv.val || 0).toFixed(2) : '0.00';
     const tbody = document.getElementById('add1ItemsBody');
     if (tbody) tbody.innerHTML = '';
-    this.addRateRow(18);
+
+    if (editInv) {
+      let rates = [];
+      try {
+        const res = await GSTApp.api.getGstr1InvRate(this.currentPeriod, editInv.ctin, editInv.inum, 'B2B');
+        rates = res.rates || [];
+      } catch (_) {}
+      if (rates.length) {
+        rates.forEach(r => {
+          this.addRateRow(Number(r.rt || 18));
+          const tr = tbody.lastElementChild;
+          if (tr) {
+            tr.querySelector('.g1-txval').value = Number(r.txval || 0).toFixed(2);
+            tr.querySelector('.g1-igst').value = Number(r.igst || 0).toFixed(2);
+            tr.querySelector('.g1-cgst').value = Number(r.cgst || 0).toFixed(2);
+            tr.querySelector('.g1-sgst').value = Number(r.sgst || 0).toFixed(2);
+            tr.querySelector('.g1-cess').value = Number(r.cess || 0).toFixed(2);
+          }
+        });
+      } else {
+        this.addRateRow(18);
+      }
+    } else {
+      this.addRateRow(18);
+    }
+
     this.syncInvoiceRules();
     const alertBox = document.getElementById('add1Alert');
     if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
     modal.classList.add('open');
-    if (initCtin.length === 15) this.lookupRecipientName();
+    if (initCtin.length === 15 && !editInv?.trdnm) this.lookupRecipientName();
   },
 
   onFlagChange(changedId, checked) {
@@ -968,9 +1160,15 @@ GSTApp.gstr1 = {
     if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
     if (btn) btn.disabled = true;
     try {
-      await GSTApp.api.addGstr1B2BInvoice(payload);
+      if (this._editingB2B) {
+        await GSTApp.api.editGstr1B2BInvoice(payload);
+        GSTApp.toast('GSTR-1 B2B invoice updated on GST Portal.', 'ok');
+      } else {
+        await GSTApp.api.addGstr1B2BInvoice(payload);
+        GSTApp.toast('GSTR-1 B2B invoice uploaded to GST Portal.', 'ok');
+      }
+      this._editingB2B = null;
       if (ctin) this.lastRecipientGstin = ctin;
-      GSTApp.toast('GSTR-1 B2B invoice uploaded to GST Portal.', 'ok');
       document.getElementById('add1Modal').classList.remove('open');
       await this.fetchReturn();
     } catch (err) {
@@ -980,25 +1178,26 @@ GSTApp.gstr1 = {
     }
   },
 
-  openHsnModal() {
+  openHsnModal(editRow = null) {
     const modal = document.getElementById('add1HsnModal');
     if (!modal) return;
     const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
-    setVal('hsn1Kind', 'B2B');
-    setVal('hsn1Code', '');
-    setVal('hsn1Desc', '');
-    setVal('hsn1UserDesc', '');
-    setVal('hsn1Uqc', 'NOS');
-    setVal('hsn1Rt', '18');
+    const sk = editRow && String(editRow.hsn_type || editRow.inv_typ || '').toLowerCase().includes('b2c') ? 'B2C' : 'B2B';
+    setVal('hsn1Kind', sk);
+    setVal('hsn1Code', editRow?.hsn_sc || editRow?.inum || '');
+    setVal('hsn1Desc', editRow?.trdnm || '');
+    setVal('hsn1UserDesc', editRow?.user_desc || editRow?.trdnm || '');
+    setVal('hsn1Uqc', (editRow?.uqc || 'NOS').split('-')[0].trim().toUpperCase());
+    setVal('hsn1Rt', String(editRow?.rt ?? 18));
     ['hsn1Kind', 'hsn1Uqc', 'hsn1Rt'].forEach(id => {
       document.getElementById(id)?.dispatchEvent(new Event('change'));
     });
-    setVal('hsn1Qty', '1');
-    setVal('hsn1Txval', '0.00');
-    setVal('hsn1Igst', '0.00');
-    setVal('hsn1Cgst', '0.00');
-    setVal('hsn1Sgst', '0.00');
-    setVal('hsn1Cess', '0.00');
+    setVal('hsn1Qty', editRow ? Number(editRow.qty || 0).toFixed(2) : '1.00');
+    setVal('hsn1Txval', editRow ? Number(editRow.txval || 0).toFixed(2) : '0.00');
+    setVal('hsn1Igst', editRow ? Number(editRow.igst || 0).toFixed(2) : '0.00');
+    setVal('hsn1Cgst', editRow ? Number(editRow.cgst || 0).toFixed(2) : '0.00');
+    setVal('hsn1Sgst', editRow ? Number(editRow.sgst || 0).toFixed(2) : '0.00');
+    setVal('hsn1Cess', editRow ? Number(editRow.cess || 0).toFixed(2) : '0.00');
     const alertBox = document.getElementById('add1HsnAlert');
     if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
     modal.classList.add('open');
@@ -1060,13 +1259,16 @@ GSTApp.gstr1 = {
     }
   },
 
-  openDocModal() {
+  openDocModal(editRow = null) {
     const modal = document.getElementById('add1DocModal');
     if (!modal) return;
     const docNum = document.getElementById('doc1Type');
-    if (docNum) { docNum.value = '1'; docNum.dispatchEvent(new Event('change')); }
-    ['doc1From', 'doc1To'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-    ['doc1Tot', 'doc1Cancel', 'doc1Net'].forEach(id => { const el = document.getElementById(id); if (el) el.value = '0'; });
+    if (docNum) { docNum.value = String(editRow?.doc_num || 1); docNum.dispatchEvent(new Event('change')); }
+    document.getElementById('doc1From').value = editRow?.from || '';
+    document.getElementById('doc1To').value = editRow?.to || '';
+    document.getElementById('doc1Tot').value = String(editRow?.totnum ?? 0);
+    document.getElementById('doc1Cancel').value = String(editRow?.cancel ?? 0);
+    this.recalcDocNet();
     const alertBox = document.getElementById('add1DocAlert');
     if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
     modal.classList.add('open');
@@ -1453,25 +1655,26 @@ GSTApp.gstr1 = {
     }
   },
 
-  openHsnModal() {
+  openHsnModal(editRow = null) {
     const modal = document.getElementById('add1HsnModal');
     if (!modal) return;
     const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
-    setVal('hsn1Kind', 'B2B');
-    setVal('hsn1Code', '');
-    setVal('hsn1Desc', '');
-    setVal('hsn1UserDesc', '');
-    setVal('hsn1Uqc', 'NOS');
-    setVal('hsn1Rt', '18');
+    const sk = editRow && String(editRow.hsn_type || editRow.inv_typ || '').toLowerCase().includes('b2c') ? 'B2C' : 'B2B';
+    setVal('hsn1Kind', sk);
+    setVal('hsn1Code', editRow?.hsn_sc || editRow?.inum || '');
+    setVal('hsn1Desc', editRow?.trdnm || '');
+    setVal('hsn1UserDesc', editRow?.user_desc || editRow?.trdnm || '');
+    setVal('hsn1Uqc', (editRow?.uqc || 'NOS').split('-')[0].trim().toUpperCase());
+    setVal('hsn1Rt', String(editRow?.rt ?? 18));
     ['hsn1Kind', 'hsn1Uqc', 'hsn1Rt'].forEach(id => {
       document.getElementById(id)?.dispatchEvent(new Event('change'));
     });
-    setVal('hsn1Qty', '1');
-    setVal('hsn1Txval', '0.00');
-    setVal('hsn1Igst', '0.00');
-    setVal('hsn1Cgst', '0.00');
-    setVal('hsn1Sgst', '0.00');
-    setVal('hsn1Cess', '0.00');
+    setVal('hsn1Qty', editRow ? Number(editRow.qty || 0).toFixed(2) : '1.00');
+    setVal('hsn1Txval', editRow ? Number(editRow.txval || 0).toFixed(2) : '0.00');
+    setVal('hsn1Igst', editRow ? Number(editRow.igst || 0).toFixed(2) : '0.00');
+    setVal('hsn1Cgst', editRow ? Number(editRow.cgst || 0).toFixed(2) : '0.00');
+    setVal('hsn1Sgst', editRow ? Number(editRow.sgst || 0).toFixed(2) : '0.00');
+    setVal('hsn1Cess', editRow ? Number(editRow.cess || 0).toFixed(2) : '0.00');
     const alertBox = document.getElementById('add1HsnAlert');
     if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
     modal.classList.add('open');
@@ -1533,13 +1736,16 @@ GSTApp.gstr1 = {
     }
   },
 
-  openDocModal() {
+  openDocModal(editRow = null) {
     const modal = document.getElementById('add1DocModal');
     if (!modal) return;
     const docNum = document.getElementById('doc1Type');
-    if (docNum) { docNum.value = '1'; docNum.dispatchEvent(new Event('change')); }
-    ['doc1From', 'doc1To'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-    ['doc1Tot', 'doc1Cancel', 'doc1Net'].forEach(id => { const el = document.getElementById(id); if (el) el.value = '0'; });
+    if (docNum) { docNum.value = String(editRow?.doc_num || 1); docNum.dispatchEvent(new Event('change')); }
+    document.getElementById('doc1From').value = editRow?.from || '';
+    document.getElementById('doc1To').value = editRow?.to || '';
+    document.getElementById('doc1Tot').value = String(editRow?.totnum ?? 0);
+    document.getElementById('doc1Cancel').value = String(editRow?.cancel ?? 0);
+    this.recalcDocNet();
     const alertBox = document.getElementById('add1DocAlert');
     if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
     modal.classList.add('open');

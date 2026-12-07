@@ -191,3 +191,125 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* GST Portal-style 13-Tile GSTR-1 Dashboard + Edit/Delete Actions */
+.g1-portal-section {
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(15, 23, 42, 0.35);
+}
+
+.g1-portal-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: linear-gradient(90deg, rgba(30, 58, 138, 0.72), rgba(15, 118, 110, 0.52));
+  color: #f8fafc;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.03em;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.g1-tile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  padding: 14px;
+}
+
+.g1-tile {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--panel);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.g1-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+
+.g1-tile-head {
+  background: linear-gradient(180deg, rgba(30, 64, 175, 0.65), rgba(30, 58, 138, 0.75));
+  color: #f1f5f9;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 10px 10px;
+  text-align: center;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.3;
+}
+
+.g1-tile-body {
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.g1-tile-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 1.5px solid #4ade80;
+  color: #4ade80;
+  font-size: 11px;
+}
+
+.g1-tile-dot.zero {
+  border-color: rgba(148, 163, 184, 0.55);
+  color: var(--muted);
+}
+
+.g1-act-wrap {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.g1-act-btn {
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.6);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.g1-act-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.g1-act-btn.danger:hover:not(:disabled) {
+  border-color: var(--err);
+  color: var(--err);
+}
+
+.g1-act-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

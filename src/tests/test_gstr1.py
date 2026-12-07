@@ -132,6 +132,50 @@ class GSTR1ModuleTests(unittest.TestCase):
         self.assertEqual(r_doc_sv.status_code, 200)
         self.assertTrue(r_doc_sv.get_json()["saved"])
 
+        r_edit = tc.post("/api/gstr1/invoice/edit", json={
+            "rtn_prd": "112026",
+            "ctin": "24ACMFA1811B1Z3",
+            "recipient_name": "AMBIKA PLY ZONE",
+            "inum": "54",
+            "idt": "04-11-2026",
+            "pos": "24",
+            "inv_typ": "R",
+            "rchrg": "N",
+            "val": 81131.18,
+            "items": [{"rt": 18, "txval": 68755.24, "camt": 6187.97, "samt": 6187.97, "iamt": 0, "csamt": 0}],
+        })
+        self.assertEqual(r_edit.status_code, 200)
+        self.assertTrue(r_edit.get_json()["saved"])
+
+        r_del_b2b = tc.post("/api/gstr1/invoice/delete", json={
+            "rtn_prd": "112026",
+            "ctin": "24ACMFA1811B1Z3",
+            "inum": "54",
+            "idt": "04-11-2026",
+            "section": "B2B",
+        })
+        self.assertEqual(r_del_b2b.status_code, 200)
+        self.assertTrue(r_del_b2b.get_json()["deleted"])
+
+        r_del_hsn = tc.post("/api/gstr1/hsn/delete", json={
+            "rtn_prd": "112026",
+            "supply_kind": "B2B",
+            "hsn_sc": "44123190",
+            "uqc": "NOS",
+            "rt": 18,
+        })
+        self.assertEqual(r_del_hsn.status_code, 200)
+        self.assertTrue(r_del_hsn.get_json()["deleted"])
+
+        r_del_doc = tc.post("/api/gstr1/doc/delete", json={
+            "rtn_prd": "112026",
+            "doc_num": 1,
+            "from": "54",
+            "to": "60",
+        })
+        self.assertEqual(r_del_doc.status_code, 200)
+        self.assertTrue(r_del_doc.get_json()["deleted"])
+
         r_pdf = tc.get("/api/gstr1/pdf?rtn_prd=102026")
         self.assertEqual(r_pdf.status_code, 200)
         self.assertTrue(r_pdf.data.startswith(b"%PDF"))

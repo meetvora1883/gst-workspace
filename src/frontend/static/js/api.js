@@ -247,6 +247,38 @@ GSTApp.api = {
     });
   },
 
+  editGstr1B2BInvoice(payload) {
+    return this.json('/api/gstr1/invoice/edit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteGstr1B2BInvoice(payload) {
+    return this.json('/api/gstr1/invoice/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteGstr1Hsn(payload) {
+    return this.json('/api/gstr1/hsn/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteGstr1Doc(payload) {
+    return this.json('/api/gstr1/doc/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  },
+
   lookupGstr1Hsn(code) {
     return this.json('/api/gstr1/hsn/lookup?code=' + encodeURIComponent(code));
   },

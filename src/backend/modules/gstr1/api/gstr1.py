@@ -71,6 +71,42 @@ def create_gstr1_blueprint() -> Blueprint:
         svc = current_app.extensions["gstr1_service"]
         return jsonify(ok_payload(svc.add_b2b_invoice(body)))
 
+    @bp.post("/api/gstr1/invoice/edit")
+    @require_gst_auth
+    def edit_b2b_invoice():
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            raise ValueError("JSON object body is required.")
+        svc = current_app.extensions["gstr1_service"]
+        return jsonify(ok_payload(svc.edit_b2b_invoice(body)))
+
+    @bp.post("/api/gstr1/invoice/delete")
+    @require_gst_auth
+    def delete_b2b_invoice():
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            raise ValueError("JSON object body is required.")
+        svc = current_app.extensions["gstr1_service"]
+        return jsonify(ok_payload(svc.delete_b2b_invoice(body)))
+
+    @bp.post("/api/gstr1/hsn/delete")
+    @require_gst_auth
+    def delete_hsn_row():
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            raise ValueError("JSON object body is required.")
+        svc = current_app.extensions["gstr1_service"]
+        return jsonify(ok_payload(svc.delete_hsn_row(body)))
+
+    @bp.post("/api/gstr1/doc/delete")
+    @require_gst_auth
+    def delete_doc_row():
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            raise ValueError("JSON object body is required.")
+        svc = current_app.extensions["gstr1_service"]
+        return jsonify(ok_payload(svc.delete_doc_row(body)))
+
     @bp.get("/api/gstr1/hsn/lookup")
     @require_gst_auth
     def lookup_hsn():
