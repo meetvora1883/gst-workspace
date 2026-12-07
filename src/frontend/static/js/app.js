@@ -688,8 +688,8 @@ GSTApp.enhanceSelects = function enhanceSelects(root = document) {
   document.getElementById('saveAdd1DocBtn').addEventListener('click', () => GSTApp.gstr1.saveDocIssued());
 
   // GSTR-1 Bulk Import modal (backdrop-locked)
-  const bulk1Modal = document.getElementById('bulkImport1Modal');
-  const closeBulk1 = () => { if (!GSTApp.gstr1._bulkRunning) bulk1Modal.classList.remove('open'); };
+  const bulkImport1Modal = document.getElementById('bulkImport1Modal');
+  const closeBulk1 = () => { if (!GSTApp.gstr1._bulkRunning) bulkImport1Modal.classList.remove('open'); };
   document.getElementById('closeBulk1Btn').addEventListener('click', closeBulk1);
   document.getElementById('cancelBulk1Btn').addEventListener('click', closeBulk1);
   document.getElementById('analyzeBulk1Btn').addEventListener('click', () => GSTApp.gstr1.analyzeBulkImport());
