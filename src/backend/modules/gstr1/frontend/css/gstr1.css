@@ -150,3 +150,44 @@
   accent-color: var(--accent);
   cursor: pointer;
 }
+
+/* GSTR-1 Add B2B Invoice flags & modal width */
+#add1Modal .modal.modal-wide {
+  max-width: 840px;
+}
+
+.g1-flags-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin-top: 12px;
+}
+
+.g1-flags-row label {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.45);
+  font-size: 12.5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.g1-flags-row input[type="checkbox"] {
+  width: 15px !important;
+  height: 15px !important;
+  margin: 0 !important;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.g1-flags-row label:has(input:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
