@@ -1209,11 +1209,11 @@ GSTApp.gstr1 = {
         if (it.category === 'B2B') {
           ref = `${this.esc(it.ctin)} • <strong>${this.esc(it.inum)}</strong>`;
           detail = `${this.esc(it.idt)} • ${this.esc(it.recipient_name || '')} (${this.esc(it.inv_typ)})`;
-          amt = this.fmtNum(it.txval);
+          amt = this.fmt(it.txval);
         } else if (it.category === 'HSN') {
           ref = `HSN <strong>${this.esc(it.hsn_sc)}</strong> (${this.esc(it.supply_kind)})`;
-          detail = `${this.esc(it.uqc)} • Qty ${this.fmtNum(it.qty)} • ${it.rt}% • ${this.esc(it.desc)}`;
-          amt = this.fmtNum(it.txval);
+          detail = `${this.esc(it.uqc)} • Qty ${this.fmt(it.qty)} • ${it.rt}% • ${this.esc(it.desc)}`;
+          amt = this.fmt(it.txval);
         } else {
           ref = `Doc #${it.doc_num}: <strong>${this.esc(it.from)} → ${this.esc(it.to)}</strong>`;
           detail = `${this.esc(it.doc_typ)} • Total ${it.totnum}, Cancelled ${it.cancel}, Net ${it.net_issue}`;
@@ -1674,11 +1674,11 @@ GSTApp.gstr1 = {
         if (it.category === 'B2B') {
           ref = `${this.esc(it.ctin)} • <strong>${this.esc(it.inum)}</strong>`;
           detail = `${this.esc(it.idt)} • ${this.esc(it.recipient_name || '')} (${this.esc(it.inv_typ)})`;
-          amt = this.fmtNum(it.txval);
+          amt = this.fmt(it.txval);
         } else if (it.category === 'HSN') {
           ref = `HSN <strong>${this.esc(it.hsn_sc)}</strong> (${this.esc(it.supply_kind)})`;
-          detail = `${this.esc(it.uqc)} • Qty ${this.fmtNum(it.qty)} • ${it.rt}% • ${this.esc(it.desc)}`;
-          amt = this.fmtNum(it.txval);
+          detail = `${this.esc(it.uqc)} • Qty ${this.fmt(it.qty)} • ${it.rt}% • ${this.esc(it.desc)}`;
+          amt = this.fmt(it.txval);
         } else {
           ref = `Doc #${it.doc_num}: <strong>${this.esc(it.from)} → ${this.esc(it.to)}</strong>`;
           detail = `${this.esc(it.doc_typ)} • Total ${it.totnum}, Cancelled ${it.cancel}, Net ${it.net_issue}`;

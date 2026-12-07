@@ -441,10 +441,10 @@ class GSTR1Service:
         if payload.get("skip_if_exists"):
             uqc_code = uqc.split("-", 1)[0].strip().upper()
             try:
-                for ex in self.fetch_section_invoices(period, "HSN"):
+                for ex in self._fetch_flat_section(period, "HSN", f"{RETURNS_BASE}/returns/auth/gstr1"):
                     ex_uqc = str(ex.get("uqc") or "").split("-", 1)[0].strip().upper()
                     ex_rt = round(float(ex.get("rt") or 0), 2)
-                    ex_sk = "B2C" if "b2c" in str(ex.get("section") or "").lower() else "B2B"
+                    ex_sk = "B2C" if "b2c" in str(ex.get("section") or ex.get("hsn_type") or "").lower() else "B2B"
                     if str(ex.get("hsn_sc") or "").strip() == hsn_sc and ex_uqc == uqc_code and ex_rt == round(rt, 2) and ex_sk == supply_kind:
                         return {"saved": False, "skipped": True, "rtn_prd": period, "hsn_sc": hsn_sc, "reason": "HSN row already exists on GST Portal."}
             except Exception:
@@ -490,7 +490,7 @@ class GSTR1Service:
             raise ValueError("Total number of documents must be greater than 0.")
         if payload.get("skip_if_exists"):
             try:
-                for ex in self.fetch_section_invoices(period, "DOC"):
+                for ex in self._fetch_flat_section(period, "DOC", f"{RETURNS_BASE}/returns/auth/gstr1"):
                     if (
                         int(ex.get("doc_num") or 1) == doc_num
                         and str(ex.get("from") or "").strip().upper() == sr_from.upper()

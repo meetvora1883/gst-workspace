@@ -337,36 +337,31 @@ def build_bulk_import_preview(service: Any, period: str, file_bytes: bytes, file
 
     # Fetch live GST Portal records to prevent importing duplicates
     existing_b2b: set[tuple[str, str]] = set()
-    try:
-        for inv in service.fetch_section_invoices(prd, "B2B"):
-            c = str(inv.get("ctin") or "").strip().upper()
-            n = str(inv.get("inum") or "").strip().upper()
-            if c and n:
-                existing_b2b.add((c, n))
-    except Exception:
-        pass
-
     existing_hsn: set[tuple[str, str, str, float]] = set()
-    try:
-        for h in service.fetch_section_invoices(prd, "HSN"):
-            h_sc = str(h.get("hsn_sc") or "").strip()
-            uqc = _normalize_uqc(h.get("uqc"))
-            rt = round(float(h.get("rt") or 0), 2)
-            sk = "B2C" if "b2c" in str(h.get("section") or "").lower() else "B2B"
-            if h_sc:
-                existing_hsn.add((sk, h_sc, uqc, rt))
-                existing_hsn.add(("ANY", h_sc, uqc, rt))
-    except Exception:
-        pass
-
     existing_doc: set[tuple[int, str, str]] = set()
     try:
-        for d in service.fetch_section_invoices(prd, "DOC"):
-            dn = int(d.get("doc_num") or 1)
-            sf = str(d.get("from") or "").strip().upper()
-            st = str(d.get("to") or "").strip().upper()
-            if sf and st:
-                existing_doc.add((dn, sf, st))
+        bundle = service.fetch_gstr1(prd)
+        for inv in bundle.get("invoices") or []:
+            sec = str(inv.get("section") or "").upper()
+            if sec in ("B2B", "SEZ", "DE", "B2B,SEZ,DE"):
+                c = str(inv.get("ctin") or "").strip().upper()
+                n = str(inv.get("inum") or "").strip().upper()
+                if c and n:
+                    existing_b2b.add((c, n))
+            elif sec == "HSN":
+                h_sc = str(inv.get("hsn_sc") or inv.get("inum") or "").strip()
+                uqc = _normalize_uqc(inv.get("uqc"))
+                rt = round(float(inv.get("rt") or 0), 2)
+                sk = "B2C" if "b2c" in str(inv.get("hsn_type") or inv.get("inv_typ") or "").lower() else "B2B"
+                if h_sc:
+                    existing_hsn.add((sk, h_sc, uqc, rt))
+                    existing_hsn.add(("ANY", h_sc, uqc, rt))
+            elif sec == "DOC":
+                dn = int(inv.get("doc_num") or 1)
+                sf = str(inv.get("from") or "").strip().upper()
+                st = str(inv.get("to") or "").strip().upper()
+                if sf and st:
+                    existing_doc.add((dn, sf, st))
     except Exception:
         pass
 
@@ -380,7 +375,7 @@ def build_bulk_import_preview(service: Any, period: str, file_bytes: bytes, file
         if not row["recipient_name"] and not err:
             if ctin not in name_cache:
                 try:
-                    info = service.lookup_recipient_details(ctin)
+                    info = service.fetch_recipient_detail(ctin)
                     name_cache[ctin] = str(info.get("reg_name") or "")
                 except Exception:
                     name_cache[ctin] = ""
