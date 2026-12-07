@@ -309,7 +309,8 @@ GSTApp.gstr1 = {
       const secs = bundle.summary_sections || [];
       const cntBySec = {};
       secs.forEach(s => { cntBySec[String(s.sec_name || '').toUpperCase()] = Number(s.ttl_rec || 0); });
-      const addTiles = [
+      const isIff = Boolean(bundle.bifurcation?.is_iff || String(bundle.bifurcation?.return_form || '').toUpperCase() === 'IFF');
+      const allAddTiles = [
         { sec: 'B2B', label: '4A, 4B, 6B, 6C - B2B, SEZ, DE Invoices', cnt: (cntBySec.B2B || 0) + (cntBySec.SEZWP || 0) + (cntBySec.SEZWOP || 0) + (cntBySec.DE || 0) },
         { sec: 'B2CL', label: '5 - B2C (Large) Invoices', cnt: cntBySec.B2CL || 0 },
         { sec: 'EXP', label: '6A - Exports Invoices', cnt: cntBySec.EXP || 0 },
@@ -324,7 +325,8 @@ GSTApp.gstr1 = {
         { sec: 'SUPECOM', label: '14 - Supplies made through ECO', cnt: cntBySec.SUPECOM || 0 },
         { sec: 'ECOM', label: '15 - Supplies U/s 9(5)', cnt: cntBySec.ECOM || 0 },
       ];
-      const amendTiles = [
+      const addTiles = isIff ? allAddTiles.filter(t => ['B2B', 'CDNR', 'ECOM'].includes(t.sec)) : allAddTiles;
+      const allAmendTiles = [
         { sec: 'B2BA', label: '9A - Amended B2B Invoices', cnt: cntBySec.B2BA || 0 },
         { sec: 'B2CLA', label: '9A - Amended B2C (Large) Invoices', cnt: cntBySec.B2CLA || 0 },
         { sec: 'EXPA', label: '9A - Amended Exports Invoices', cnt: cntBySec.EXPA || 0 },
@@ -334,6 +336,7 @@ GSTApp.gstr1 = {
         { sec: 'ATA', label: '11A - Amended Tax Liability (Advances)', cnt: cntBySec.ATA || 0 },
         { sec: 'TXPDA', label: '11B - Amended Adjustment of Advances', cnt: cntBySec.TXPDA || 0 },
       ];
+      const amendTiles = isIff ? allAmendTiles.filter(t => ['B2BA', 'CDNRA'].includes(t.sec)) : allAmendTiles;
       const totalAddCnt = addTiles.reduce((a, t) => a + t.cnt, 0);
       const isFiledLockedSum = String(bundle.bifurcation?.status || '').toUpperCase().includes('FILED');
       html += `
@@ -793,7 +796,10 @@ GSTApp.gstr1 = {
     const period = document.getElementById('period1Select')?.value || this.currentPeriod || '';
     const sec = String(inv.section || '').toUpperCase();
     const label = sec === 'B2B' ? `${inv.ctin} / ${inv.inum}` : (sec === 'HSN' ? `HSN ${inv.hsn_sc || inv.inum}` : `${inv.from || ''} → ${inv.to || ''}`);
-    if (!confirm(`Delete ${sec} record (${label}) from GST Portal?`)) return;
+    const einvWarn = (inv.srctyp || inv.irn || inv.irngendate)
+      ? '\n\nNote: You are about to delete a document with details auto-populated from e-invoices.'
+      : '';
+    if (!confirm(`Delete ${sec} record (${label}) from GST Portal?${einvWarn}`)) return;
     try {
       if (sec === 'B2B') {
         await GSTApp.api.deleteGstr1B2BInvoice({ rtn_prd: period, ctin: inv.ctin, inum: inv.inum, idt: inv.idt, section: 'B2B' });
