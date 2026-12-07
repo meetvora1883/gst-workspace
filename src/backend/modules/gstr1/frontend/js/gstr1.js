@@ -463,8 +463,10 @@ GSTApp.gstr1 = {
             <span class="muted">Page ${this.supPage} of ${totalPages} (${filteredSup.length} recipients)</span>
             <button class="gstr2b-page-btn" id="g1SupNext" type="button" ${this.supPage >= totalPages ? 'disabled' : ''}>Next</button>
           </div>
-          <div class="actions no-top">
+          <div class="actions no-top" style="gap:10px; flex-wrap:wrap;">
             <button class="btn" id="g1BottomAddBtn" type="button" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : ''}>${isFiledLocked ? '🔒 Add B2B Invoice (Filed)' : '+ ADD B2B INVOICE'}</button>
+            <button class="btn secondary" id="g1BottomHsnBtn" type="button" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : ''}>${isFiledLocked ? '🔒 HSN Summary (Filed)' : '+ ADD HSN SUMMARY (12)'}</button>
+            <button class="btn secondary" id="g1BottomDocBtn" type="button" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : ''}>${isFiledLocked ? '🔒 Documents Issued (Filed)' : '+ ADD DOC ISSUED (13)'}</button>
           </div>
         </div>`;
     } else {
@@ -525,8 +527,10 @@ GSTApp.gstr1 = {
             <span class="muted">Page ${this.docPage} of ${totalPages} (${filteredInv.length} documents)</span>
             <button class="gstr2b-page-btn" id="g1DocNext" type="button" ${this.docPage >= totalPages ? 'disabled' : ''}>Next</button>
           </div>
-          <div class="actions no-top">
+          <div class="actions no-top" style="gap:10px; flex-wrap:wrap;">
             <button class="btn" id="g1BottomAddBtn" type="button" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : ''}>${isFiledLocked ? '🔒 Add B2B Invoice (Filed)' : '+ ADD B2B INVOICE'}</button>
+            <button class="btn secondary" id="g1BottomHsnBtn" type="button" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : ''}>${isFiledLocked ? '🔒 HSN Summary (Filed)' : '+ ADD HSN SUMMARY (12)'}</button>
+            <button class="btn secondary" id="g1BottomDocBtn" type="button" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : ''}>${isFiledLocked ? '🔒 Documents Issued (Filed)' : '+ ADD DOC ISSUED (13)'}</button>
           </div>
         </div>`;
     }
@@ -639,6 +643,14 @@ GSTApp.gstr1 = {
     if (bottomAdd) {
       bottomAdd.onclick = () => this.openAddModal(this.selectedCounterparty || '');
     }
+    const bottomHsn = document.getElementById('g1BottomHsnBtn');
+    if (bottomHsn) {
+      bottomHsn.onclick = () => this.openHsnModal();
+    }
+    const bottomDoc = document.getElementById('g1BottomDocBtn');
+    if (bottomDoc) {
+      bottomDoc.onclick = () => this.openDocModal();
+    }
   },
 
   openAddModal(ctin = '') {
@@ -652,7 +664,11 @@ GSTApp.gstr1 = {
     document.getElementById('add1Inum').value = '';
     document.getElementById('add1Idt').value = '';
     document.getElementById('add1IdtPicker').value = '';
-    document.getElementById('add1Pos').value = initCtin.length >= 2 ? initCtin.slice(0, 2) : (this.currentBundle?.gstin?.slice(0, 2) || '24');
+    const posEl = document.getElementById('add1Pos');
+    if (posEl) {
+      posEl.value = initCtin.length >= 2 ? initCtin.slice(0, 2) : (this.currentBundle?.gstin?.slice(0, 2) || '24');
+      posEl.dispatchEvent(new Event('change'));
+    }
     ['add1ChkDe', 'add1ChkSewp', 'add1ChkSewop', 'add1ChkRchrg', 'add1ChkCbw'].forEach(id => {
       const el = document.getElementById(id);
       if (el) { el.checked = false; el.disabled = (id === 'add1ChkCbw'); }
@@ -837,7 +853,10 @@ GSTApp.gstr1 = {
     inp.value = (inp.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15);
     if (inp.value.length >= 2) {
       const posEl = document.getElementById('add1Pos');
-      if (posEl && /^\d{2}$/.test(inp.value.slice(0, 2))) posEl.value = inp.value.slice(0, 2);
+      if (posEl && /^\d{2}$/.test(inp.value.slice(0, 2))) {
+        posEl.value = inp.value.slice(0, 2);
+        posEl.dispatchEvent(new Event('change'));
+      }
     }
     try {
       const res = await GSTApp.api.suggestGstr1Recipients(inp.value);
@@ -955,6 +974,137 @@ GSTApp.gstr1 = {
     }
   },
 
+  openHsnModal() {
+    const modal = document.getElementById('add1HsnModal');
+    if (!modal) return;
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    setVal('hsn1Type', 'hsn_b2b');
+    setVal('hsn1Code', '');
+    setVal('hsn1PortalDesc', '');
+    setVal('hsn1Desc', '');
+    setVal('hsn1Uqc', 'NOS-NUMBERS');
+    setVal('hsn1Rt', '18');
+    ['hsn1Type', 'hsn1Uqc', 'hsn1Rt'].forEach(id => {
+      document.getElementById(id)?.dispatchEvent(new Event('change'));
+    });
+    setVal('hsn1Qty', '1');
+    setVal('hsn1Txval', '0.00');
+    setVal('hsn1Igst', '0.00');
+    setVal('hsn1Cgst', '0.00');
+    setVal('hsn1Sgst', '0.00');
+    setVal('hsn1Cess', '0.00');
+    const alertBox = document.getElementById('add1HsnAlert');
+    if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
+    modal.classList.add('open');
+  },
+
+  async lookupHsnCode() {
+    const code = (document.getElementById('hsn1Code')?.value || '').trim();
+    const portalDesc = document.getElementById('hsn1PortalDesc');
+    const desc = document.getElementById('hsn1Desc');
+    if (!code || code.length < 2) return;
+    try {
+      const res = await GSTApp.api.lookupGstr1Hsn(code);
+      const name = res.items?.[0]?.desc || '';
+      if (portalDesc) portalDesc.value = name || 'Not found on portal';
+      if (desc && !desc.value.trim() && name) desc.value = name;
+    } catch (_) {
+      if (portalDesc) portalDesc.value = '';
+    }
+  },
+
+  async saveHsnSummary() {
+    const period = document.getElementById('period1Select')?.value || '';
+    const alertBox = document.getElementById('add1HsnAlert');
+    const btn = document.getElementById('saveAdd1HsnBtn');
+    const hsn_sc = (document.getElementById('hsn1Code')?.value || '').trim();
+    if (!period || !hsn_sc) {
+      if (alertBox) { alertBox.className = 'alert err'; alertBox.textContent = 'Select a return period and enter a valid HSN/SAC code.'; }
+      return;
+    }
+    const supplyType = document.getElementById('hsn1Type')?.value || 'hsn_b2b';
+    const portalDesc = (document.getElementById('hsn1PortalDesc')?.value || '').trim();
+    const userDesc = (document.getElementById('hsn1Desc')?.value || '').trim();
+    const payload = {
+      rtn_prd: period,
+      supply_kind: supplyType === 'hsn_b2c' ? 'B2C' : 'B2B',
+      hsn_sc,
+      desc: portalDesc || userDesc,
+      user_desc: userDesc || portalDesc,
+      uqc: document.getElementById('hsn1Uqc')?.value || 'NOS-NUMBERS',
+      rt: parseFloat(document.getElementById('hsn1Rt')?.value || 0) || 0,
+      qty: parseFloat(document.getElementById('hsn1Qty')?.value || 0) || 0,
+      txval: parseFloat(document.getElementById('hsn1Txval')?.value || 0) || 0,
+      iamt: parseFloat(document.getElementById('hsn1Igst')?.value || 0) || 0,
+      camt: parseFloat(document.getElementById('hsn1Cgst')?.value || 0) || 0,
+      samt: parseFloat(document.getElementById('hsn1Sgst')?.value || 0) || 0,
+      csamt: parseFloat(document.getElementById('hsn1Cess')?.value || 0) || 0,
+    };
+    if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
+    if (btn) btn.disabled = true;
+    try {
+      await GSTApp.api.saveGstr1Hsn(payload);
+      GSTApp.toast('GSTR-1 Table 12 HSN Summary saved to GST Portal.', 'ok');
+      document.getElementById('add1HsnModal').classList.remove('open');
+      await this.fetchReturn();
+    } catch (err) {
+      if (alertBox) { alertBox.className = 'alert err'; alertBox.textContent = err.message || 'Failed to save HSN Summary.'; }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  },
+
+  openDocModal() {
+    const modal = document.getElementById('add1DocModal');
+    if (!modal) return;
+    const docNum = document.getElementById('doc1Num');
+    if (docNum) { docNum.value = '1'; docNum.dispatchEvent(new Event('change')); }
+    ['doc1From', 'doc1To'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    ['doc1Tot', 'doc1Cancel', 'doc1Net'].forEach(id => { const el = document.getElementById(id); if (el) el.value = '0'; });
+    const alertBox = document.getElementById('add1DocAlert');
+    if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
+    modal.classList.add('open');
+  },
+
+  recalcDocNet() {
+    const tot = Math.max(0, parseInt(document.getElementById('doc1Tot')?.value || '0', 10) || 0);
+    const cancel = Math.max(0, parseInt(document.getElementById('doc1Cancel')?.value || '0', 10) || 0);
+    const netEl = document.getElementById('doc1Net');
+    if (netEl) netEl.value = String(Math.max(0, tot - cancel));
+  },
+
+  async saveDocIssued() {
+    const period = document.getElementById('period1Select')?.value || '';
+    const alertBox = document.getElementById('add1DocAlert');
+    const btn = document.getElementById('saveAdd1DocBtn');
+    const from = (document.getElementById('doc1From')?.value || '').trim();
+    const to = (document.getElementById('doc1To')?.value || '').trim();
+    if (!period || !from || !to) {
+      if (alertBox) { alertBox.className = 'alert err'; alertBox.textContent = 'Select a return period and enter Sr. No. From and To.'; }
+      return;
+    }
+    const payload = {
+      rtn_prd: period,
+      doc_num: parseInt(document.getElementById('doc1Num')?.value || '1', 10) || 1,
+      from,
+      to,
+      totnum: parseInt(document.getElementById('doc1Tot')?.value || '0', 10) || 0,
+      cancel: parseInt(document.getElementById('doc1Cancel')?.value || '0', 10) || 0,
+    };
+    if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
+    if (btn) btn.disabled = true;
+    try {
+      await GSTApp.api.saveGstr1Doc(payload);
+      GSTApp.toast('GSTR-1 Table 13 Documents Issued saved to GST Portal.', 'ok');
+      document.getElementById('add1DocModal').classList.remove('open');
+      await this.fetchReturn();
+    } catch (err) {
+      if (alertBox) { alertBox.className = 'alert err'; alertBox.textContent = err.message || 'Failed to save Documents Issued.'; }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  },
+
   downloadPdf() {
     const p = document.getElementById('period1Select')?.value || '';
     if (p) window.location.href = `/api/gstr1/pdf?rtn_prd=${encodeURIComponent(p)}`;
@@ -1018,6 +1168,137 @@ GSTApp.gstr1 = {
       }
     } catch (err) {
       if (alertBox) { alertBox.className = 'alert err'; alertBox.textContent = err.message || 'Bulk download failed.'; }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  },
+
+  openHsnModal() {
+    const modal = document.getElementById('add1HsnModal');
+    if (!modal) return;
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    setVal('hsn1Type', 'hsn_b2b');
+    setVal('hsn1Code', '');
+    setVal('hsn1PortalDesc', '');
+    setVal('hsn1Desc', '');
+    setVal('hsn1Uqc', 'NOS-NUMBERS');
+    setVal('hsn1Rt', '18');
+    ['hsn1Type', 'hsn1Uqc', 'hsn1Rt'].forEach(id => {
+      document.getElementById(id)?.dispatchEvent(new Event('change'));
+    });
+    setVal('hsn1Qty', '1');
+    setVal('hsn1Txval', '0.00');
+    setVal('hsn1Igst', '0.00');
+    setVal('hsn1Cgst', '0.00');
+    setVal('hsn1Sgst', '0.00');
+    setVal('hsn1Cess', '0.00');
+    const alertBox = document.getElementById('add1HsnAlert');
+    if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
+    modal.classList.add('open');
+  },
+
+  async lookupHsnCode() {
+    const code = (document.getElementById('hsn1Code')?.value || '').trim();
+    const portalDesc = document.getElementById('hsn1PortalDesc');
+    const desc = document.getElementById('hsn1Desc');
+    if (!code || code.length < 2) return;
+    try {
+      const res = await GSTApp.api.lookupGstr1Hsn(code);
+      const name = res.items?.[0]?.desc || '';
+      if (portalDesc) portalDesc.value = name || 'Not found on portal';
+      if (desc && !desc.value.trim() && name) desc.value = name;
+    } catch (_) {
+      if (portalDesc) portalDesc.value = '';
+    }
+  },
+
+  async saveHsnSummary() {
+    const period = document.getElementById('period1Select')?.value || '';
+    const alertBox = document.getElementById('add1HsnAlert');
+    const btn = document.getElementById('saveAdd1HsnBtn');
+    const hsn_sc = (document.getElementById('hsn1Code')?.value || '').trim();
+    if (!period || !hsn_sc) {
+      if (alertBox) { alertBox.className = 'alert err'; alertBox.textContent = 'Select a return period and enter a valid HSN/SAC code.'; }
+      return;
+    }
+    const supplyType = document.getElementById('hsn1Type')?.value || 'hsn_b2b';
+    const portalDesc = (document.getElementById('hsn1PortalDesc')?.value || '').trim();
+    const userDesc = (document.getElementById('hsn1Desc')?.value || '').trim();
+    const payload = {
+      rtn_prd: period,
+      supply_kind: supplyType === 'hsn_b2c' ? 'B2C' : 'B2B',
+      hsn_sc,
+      desc: portalDesc || userDesc,
+      user_desc: userDesc || portalDesc,
+      uqc: document.getElementById('hsn1Uqc')?.value || 'NOS-NUMBERS',
+      rt: parseFloat(document.getElementById('hsn1Rt')?.value || 0) || 0,
+      qty: parseFloat(document.getElementById('hsn1Qty')?.value || 0) || 0,
+      txval: parseFloat(document.getElementById('hsn1Txval')?.value || 0) || 0,
+      iamt: parseFloat(document.getElementById('hsn1Igst')?.value || 0) || 0,
+      camt: parseFloat(document.getElementById('hsn1Cgst')?.value || 0) || 0,
+      samt: parseFloat(document.getElementById('hsn1Sgst')?.value || 0) || 0,
+      csamt: parseFloat(document.getElementById('hsn1Cess')?.value || 0) || 0,
+    };
+    if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
+    if (btn) btn.disabled = true;
+    try {
+      await GSTApp.api.saveGstr1Hsn(payload);
+      GSTApp.toast('GSTR-1 Table 12 HSN Summary saved to GST Portal.', 'ok');
+      document.getElementById('add1HsnModal').classList.remove('open');
+      await this.fetchReturn();
+    } catch (err) {
+      if (alertBox) { alertBox.className = 'alert err'; alertBox.textContent = err.message || 'Failed to save HSN Summary.'; }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  },
+
+  openDocModal() {
+    const modal = document.getElementById('add1DocModal');
+    if (!modal) return;
+    const docNum = document.getElementById('doc1Num');
+    if (docNum) { docNum.value = '1'; docNum.dispatchEvent(new Event('change')); }
+    ['doc1From', 'doc1To'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    ['doc1Tot', 'doc1Cancel', 'doc1Net'].forEach(id => { const el = document.getElementById(id); if (el) el.value = '0'; });
+    const alertBox = document.getElementById('add1DocAlert');
+    if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
+    modal.classList.add('open');
+  },
+
+  recalcDocNet() {
+    const tot = Math.max(0, parseInt(document.getElementById('doc1Tot')?.value || '0', 10) || 0);
+    const cancel = Math.max(0, parseInt(document.getElementById('doc1Cancel')?.value || '0', 10) || 0);
+    const netEl = document.getElementById('doc1Net');
+    if (netEl) netEl.value = String(Math.max(0, tot - cancel));
+  },
+
+  async saveDocIssued() {
+    const period = document.getElementById('period1Select')?.value || '';
+    const alertBox = document.getElementById('add1DocAlert');
+    const btn = document.getElementById('saveAdd1DocBtn');
+    const from = (document.getElementById('doc1From')?.value || '').trim();
+    const to = (document.getElementById('doc1To')?.value || '').trim();
+    if (!period || !from || !to) {
+      if (alertBox) { alertBox.className = 'alert err'; alertBox.textContent = 'Select a return period and enter Sr. No. From and To.'; }
+      return;
+    }
+    const payload = {
+      rtn_prd: period,
+      doc_num: parseInt(document.getElementById('doc1Num')?.value || '1', 10) || 1,
+      from,
+      to,
+      totnum: parseInt(document.getElementById('doc1Tot')?.value || '0', 10) || 0,
+      cancel: parseInt(document.getElementById('doc1Cancel')?.value || '0', 10) || 0,
+    };
+    if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
+    if (btn) btn.disabled = true;
+    try {
+      await GSTApp.api.saveGstr1Doc(payload);
+      GSTApp.toast('GSTR-1 Table 13 Documents Issued saved to GST Portal.', 'ok');
+      document.getElementById('add1DocModal').classList.remove('open');
+      await this.fetchReturn();
+    } catch (err) {
+      if (alertBox) { alertBox.className = 'alert err'; alertBox.textContent = err.message || 'Failed to save Documents Issued.'; }
     } finally {
       if (btn) btn.disabled = false;
     }

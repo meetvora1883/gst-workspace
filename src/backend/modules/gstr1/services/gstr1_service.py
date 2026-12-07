@@ -408,6 +408,104 @@ class GSTR1Service:
             self.database.upsert_gstr1_recipient(gstin, ctin, str(payload.get("recipient_name") or ""))
         return {"saved": True, "rtn_prd": period, "ctin": ctin, "inum": inum, "portal_response": res.get("data")}
 
+    def lookup_hsn(self, code: str) -> list[dict[str, str]]:
+        clean = "".join(ch for ch in str(code or "") if ch.isdigit())
+        if len(clean) < 2:
+            raise ValueError("Enter at least 2 digits of HSN/SAC code.")
+        referer = f"{RETURNS_BASE}/returns/auth/gstr1"
+        res = self._get_json(f"{RETURNS_BASE}/master/hsnsac/{quote(clean)}", referer)
+        items = res.get("data") or []
+        return [{"code": str(i.get("c") or ""), "desc": str(i.get("n") or "")} for i in items if isinstance(i, dict)]
+
+    def save_hsn_summary(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Save Table 12 HSN Summary (hsn_b2b / hsn_b2c) via POST /returns/auth/api/gstr1/invoice/add."""
+        period = validate_rtn_prd(payload.get("rtn_prd"))
+        supply_kind = str(payload.get("supply_kind") or "B2B").strip().upper()
+        hsn_sc = str(payload.get("hsn_sc") or "").strip()
+        desc = str(payload.get("desc") or "").strip()
+        user_desc = str(payload.get("user_desc") or desc).strip()
+        uqc = str(payload.get("uqc") or "NOS").strip().upper()
+        rt = float(payload.get("rt") or 0.0)
+        qty = round(float(payload.get("qty") or 0.0), 2)
+        txval = round(float(payload.get("txval") or 0.0), 2)
+        iamt = round(float(payload.get("iamt") or 0.0), 2)
+        camt = round(float(payload.get("camt") or 0.0), 2)
+        samt = round(float(payload.get("samt") or 0.0), 2)
+        csamt = round(float(payload.get("csamt") or 0.0), 2)
+        if not hsn_sc:
+            raise ValueError("HSN/SAC code is required.")
+        if txval <= 0:
+            raise ValueError("Taxable value must be greater than 0.")
+
+        entry = {
+            "hsn_sc": hsn_sc,
+            "desc": desc or user_desc or "GOODS",
+            "user_desc": user_desc or desc or "Goods",
+            "rt": int(rt) if rt.is_integer() else rt,
+            "uqc": uqc,
+            "qty": f"{qty:.2f}",
+            "txval": f"{txval:.2f}",
+            "iamt": f"{iamt:.2f}",
+            "camt": f"{camt:.2f}",
+            "samt": f"{samt:.2f}",
+            "csamt": f"{csamt:.2f}",
+            "num": 1,
+        }
+        key = "hsn_b2c" if supply_kind == "B2C" else "hsn_b2b"
+        body = {"fp": period, "hsn": {key: [entry]}}
+        res = self._post_json(f"{RETURNS_BASE}/returns/auth/api/gstr1/invoice/add", body, f"{RETURNS_BASE}/returns/auth/gstr1")
+        if res.get("status") != 1:
+            err = res.get("error") or {}
+            raise ValueError(err.get("detailMessage") or err.get("message") or "Failed to save GSTR-1 HSN summary.")
+        with self.client.lock:
+            self.session_service.last_gstr1_bundle = None
+        return {"saved": True, "rtn_prd": period, "hsn_sc": hsn_sc, "portal_response": res.get("data")}
+
+    def save_doc_issued(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Save Table 13 Documents Issued via POST /returns/auth/api/gstr1/invoice/add."""
+        period = validate_rtn_prd(payload.get("rtn_prd"))
+        doc_num = int(payload.get("doc_num") or 1)
+        doc_typ = str(payload.get("doc_typ") or "Invoices for outward supply").strip()
+        sr_from = str(payload.get("from") or "").strip()
+        sr_to = str(payload.get("to") or "").strip()
+        totnum = int(payload.get("totnum") or 0)
+        cancel = int(payload.get("cancel") or 0)
+        net_issue = max(0, totnum - cancel)
+        if not sr_from or not sr_to:
+            raise ValueError("From and To serial numbers are required.")
+        if totnum <= 0:
+            raise ValueError("Total number of documents must be greater than 0.")
+
+        doc_types = [
+            (1, "Invoices for outward supply"),
+            (2, "Invoices for inward supply from unregistered person"),
+            (3, "Revised Invoice"),
+            (4, "Debit Note"),
+            (5, "Credit Note"),
+            (6, "Receipt voucher"),
+            (7, "Payment Voucher"),
+            (8, "Refund voucher"),
+            (9, "Delivery Challan for job work"),
+            (10, "Delivery Challan for supply on approval"),
+            (11, "Delivery Challan in case of liquid gas"),
+            (12, "Delivery Challan in cases other than by way of supply"),
+        ]
+        doc_det = []
+        for num, label in doc_types:
+            if num == doc_num:
+                doc_det.append({"doc_num": num, "doc_typ": doc_typ or label, "docs": [{"from": sr_from, "to": sr_to, "totnum": str(totnum), "cancel": str(cancel), "net_issue": net_issue}]})
+            else:
+                doc_det.append({"doc_num": num, "doc_typ": label, "docs": []})
+
+        body = {"fp": period, "doc_issue": {"doc_det": doc_det}}
+        res = self._post_json(f"{RETURNS_BASE}/returns/auth/api/gstr1/invoice/add", body, f"{RETURNS_BASE}/returns/auth/gstr1")
+        if res.get("status") != 1:
+            err = res.get("error") or {}
+            raise ValueError(err.get("detailMessage") or err.get("message") or "Failed to save GSTR-1 Document Issued.")
+        with self.client.lock:
+            self.session_service.last_gstr1_bundle = None
+        return {"saved": True, "rtn_prd": period, "doc_num": doc_num, "portal_response": res.get("data")}
+
     def fetch_invoice_rates(
         self, rtn_prd: str, ctin: str, inum: str, section: str = "B2B"
     ) -> list[dict[str, Any]]:

@@ -248,6 +248,8 @@ def make_mock_router(scenario: str = "ok"):
             return FakeResponse(200, {"status": 1, "data": "1"})
         if "/returns/auth/api/gstr1/invoice/add" in url:
             return FakeResponse(200, {"status": 1, "data": {"reference_id": "569fbe6f1f034bea996b15dd720fd674", "trans_id": "faf2525ef9fa45c1b1cfbc80aa5da352"}})
+        if "/master/hsnsac/" in url:
+            return FakeResponse(200, {"data": [{"c": "44123190", "n": "OTHER"}]})
         if "/returns/auth/api/gstr1/invoice" in url:
             if "inum=" in url:
                 return FakeResponse(200, {

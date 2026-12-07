@@ -772,8 +772,28 @@
           </div>
         </div>
         <div>
-          <label for="add1Pos">Place of Supply (State Code) *</label>
-          <input id="add1Pos" type="text" maxlength="2" inputmode="numeric" placeholder="e.g. 24">
+          <label for="add1Pos">Place of Supply (POS) *</label>
+          <select id="add1Pos">
+            <option value="01">01 - Jammu &amp; Kashmir</option><option value="02">02 - Himachal Pradesh</option>
+            <option value="03">03 - Punjab</option><option value="04">04 - Chandigarh</option>
+            <option value="05">05 - Uttarakhand</option><option value="06">06 - Haryana</option>
+            <option value="07">07 - Delhi</option><option value="08">08 - Rajasthan</option>
+            <option value="09">09 - Uttar Pradesh</option><option value="10">10 - Bihar</option>
+            <option value="11">11 - Sikkim</option><option value="12">12 - Arunachal Pradesh</option>
+            <option value="13">13 - Nagaland</option><option value="14">14 - Manipur</option>
+            <option value="15">15 - Mizoram</option><option value="16">16 - Tripura</option>
+            <option value="17">17 - Meghalaya</option><option value="18">18 - Assam</option>
+            <option value="19">19 - West Bengal</option><option value="20">20 - Jharkhand</option>
+            <option value="21">21 - Odisha</option><option value="22">22 - Chhattisgarh</option>
+            <option value="23">23 - Madhya Pradesh</option><option value="24" selected>24 - Gujarat</option>
+            <option value="25">25 - Daman &amp; Diu</option><option value="26">26 - Dadra &amp; Nagar Haveli &amp; Daman &amp; Diu</option>
+            <option value="27">27 - Maharashtra</option><option value="29">29 - Karnataka</option>
+            <option value="30">30 - Goa</option><option value="31">31 - Lakshadweep</option>
+            <option value="32">32 - Kerala</option><option value="33">33 - Tamil Nadu</option>
+            <option value="34">34 - Puducherry</option><option value="35">35 - Andaman &amp; Nicobar Islands</option>
+            <option value="36">36 - Telangana</option><option value="37">37 - Andhra Pradesh</option>
+            <option value="38">38 - Ladakh</option><option value="97">97 - Other Territory</option>
+          </select>
         </div>
         <div>
           <label for="add1SupplyTyp">Supply Type (Auto-Filled)</label>
@@ -827,6 +847,116 @@
       <div class="actions modal-actions">
         <button id="cancelAdd1ModalBtn" class="btn sec" type="button">Cancel</button>
         <button id="saveAdd1Btn" class="btn" type="button">Save B2B Invoice</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD GSTR-1 HSN SUMMARY MODAL -->
+  <div id="add1HsnModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="add1HsnTitle">
+    <div class="modal modal-wide">
+      <div class="card-head" style="flex-wrap:nowrap; align-items:flex-start;">
+        <div>
+          <h2 id="add1HsnTitle">GSTR-1 — Add Table 12 HSN Summary</h2>
+          <div class="muted">Save B2B or B2C HSN-wise outward supply summary directly to GST Portal</div>
+        </div>
+        <button id="closeAdd1HsnBtn" class="btn sec modal-close" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="form-grid">
+        <div>
+          <label for="hsn1Kind">Supply Type *</label>
+          <select id="hsn1Kind">
+            <option value="B2B">B2B Supplies (hsn_b2b)</option>
+            <option value="B2C">B2C Supplies (hsn_b2c)</option>
+          </select>
+        </div>
+        <div>
+          <label for="hsn1Code">HSN / SAC Code *</label>
+          <input id="hsn1Code" type="text" maxlength="8" inputmode="numeric" placeholder="e.g. 44123190">
+        </div>
+        <div>
+          <label for="hsn1Desc">Portal Description (Auto-Lookup)</label>
+          <input id="hsn1Desc" type="text" readonly style="opacity:0.8; cursor:not-allowed;" placeholder="Auto-filled from GST Portal">
+        </div>
+        <div>
+          <label for="hsn1UserDesc">Product Description *</label>
+          <input id="hsn1UserDesc" type="text" placeholder="e.g. Plywood / Goods">
+        </div>
+        <div>
+          <label for="hsn1Uqc">Unit Quantity Code (UQC) *</label>
+          <select id="hsn1Uqc">
+            <option value="NOS">NOS - NUMBERS</option><option value="PCS">PCS - PIECES</option>
+            <option value="SQM">SQM - SQUARE METERS</option><option value="SQF">SQF - SQUARE FEET</option>
+            <option value="KGS">KGS - KILOGRAMS</option><option value="MTR">MTR - METERS</option>
+            <option value="LTR">LTR - LITRES</option><option value="BOX">BOX - BOX</option>
+            <option value="SET">SET - SETS</option><option value="PAC">PAC - PACKS</option>
+            <option value="TON">TON - TONNES</option><option value="QTL">QTL - QUINTAL</option>
+            <option value="BAG">BAG - BAGS</option><option value="CTN">CTN - CARTONS</option>
+            <option value="DOZ">DOZ - DOZENS</option><option value="GMS">GMS - GRAMS</option>
+            <option value="OTH">OTH - OTHERS</option>
+          </select>
+        </div>
+        <div>
+          <label for="hsn1Rt">Tax Rate (%) *</label>
+          <select id="hsn1Rt">
+            <option value="0">0%</option><option value="0.1">0.1%</option><option value="0.25">0.25%</option>
+            <option value="1">1%</option><option value="1.5">1.5%</option><option value="3">3%</option>
+            <option value="5">5%</option><option value="6">6%</option><option value="7.5">7.5%</option>
+            <option value="12">12%</option><option value="18" selected>18%</option><option value="28">28%</option><option value="40">40%</option>
+          </select>
+        </div>
+        <div><label for="hsn1Qty">Total Quantity *</label><input id="hsn1Qty" type="text" inputmode="decimal" value="0.00"></div>
+        <div><label for="hsn1Txval">Total Taxable Value (₹) *</label><input id="hsn1Txval" type="text" inputmode="decimal" value="0.00"></div>
+        <div><label for="hsn1Igst">Integrated Tax (₹)</label><input id="hsn1Igst" type="text" inputmode="decimal" value="0.00"></div>
+        <div><label for="hsn1Cgst">Central Tax (₹)</label><input id="hsn1Cgst" type="text" inputmode="decimal" value="0.00"></div>
+        <div><label for="hsn1Sgst">State/UT Tax (₹)</label><input id="hsn1Sgst" type="text" inputmode="decimal" value="0.00"></div>
+        <div><label for="hsn1Cess">Cess (₹)</label><input id="hsn1Cess" type="text" inputmode="decimal" value="0.00"></div>
+      </div>
+      <div id="add1HsnAlert" class="alert"></div>
+      <div class="actions modal-actions">
+        <button id="cancelAdd1HsnBtn" class="btn sec" type="button">Cancel</button>
+        <button id="saveAdd1HsnBtn" class="btn" type="button">Save HSN Summary</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD GSTR-1 DOCUMENT ISSUED MODAL -->
+  <div id="add1DocModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="add1DocTitle">
+    <div class="modal modal-wide">
+      <div class="card-head" style="flex-wrap:nowrap; align-items:flex-start;">
+        <div>
+          <h2 id="add1DocTitle">GSTR-1 — Add Table 13 Documents Issued</h2>
+          <div class="muted">Save document serial range directly to GST Portal</div>
+        </div>
+        <button id="closeAdd1DocBtn" class="btn sec modal-close" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="form-grid">
+        <div style="grid-column: 1 / -1;">
+          <label for="doc1Type">Nature of Document *</label>
+          <select id="doc1Type">
+            <option value="1">1 - Invoices for outward supply</option>
+            <option value="2">2 - Invoices for inward supply from unregistered person</option>
+            <option value="3">3 - Revised Invoice</option>
+            <option value="4">4 - Debit Note</option>
+            <option value="5">5 - Credit Note</option>
+            <option value="6">6 - Receipt voucher</option>
+            <option value="7">7 - Payment Voucher</option>
+            <option value="8">8 - Refund voucher</option>
+            <option value="9">9 - Delivery Challan for job work</option>
+            <option value="10">10 - Delivery Challan for supply on approval</option>
+            <option value="11">11 - Delivery Challan in case of liquid gas</option>
+            <option value="12">12 - Delivery Challan in cases other than by way of supply</option>
+          </select>
+        </div>
+        <div><label for="doc1From">Sr. No. From *</label><input id="doc1From" type="text" placeholder="e.g. 54"></div>
+        <div><label for="doc1To">Sr. No. To *</label><input id="doc1To" type="text" placeholder="e.g. 60"></div>
+        <div><label for="doc1Tot">Total Number *</label><input id="doc1Tot" type="text" inputmode="numeric" value="0"></div>
+        <div><label for="doc1Cancel">Cancelled *</label><input id="doc1Cancel" type="text" inputmode="numeric" value="0"></div>
+        <div><label for="doc1Net">Net Issued (Auto)</label><input id="doc1Net" type="text" readonly style="opacity:0.8; cursor:not-allowed;" value="0"></div>
+      </div>
+      <div id="add1DocAlert" class="alert"></div>
+      <div class="actions modal-actions">
+        <button id="cancelAdd1DocBtn" class="btn sec" type="button">Cancel</button>
+        <button id="saveAdd1DocBtn" class="btn" type="button">Save Document Issued</button>
       </div>
     </div>
   </div>

@@ -657,12 +657,35 @@ GSTApp.enhanceSelects = function enhanceSelects(root = document) {
     }
   });
   document.getElementById('add1Val').addEventListener('blur', e => GSTApp.gstr1.formatMoneyInput(e.target));
-  document.getElementById('add1Pos').addEventListener('input', () => GSTApp.gstr1.syncInvoiceRules());
+  document.getElementById('add1Pos').addEventListener('change', () => GSTApp.gstr1.syncInvoiceRules());
   ['add1ChkDe', 'add1ChkSewp', 'add1ChkSewop', 'add1ChkRchrg', 'add1ChkCbw'].forEach(id => {
     document.getElementById(id)?.addEventListener('change', e => GSTApp.gstr1.onFlagChange(id, e.target.checked));
   });
   document.getElementById('add1RateRowBtn').addEventListener('click', () => GSTApp.gstr1.addRateRow());
   document.getElementById('saveAdd1Btn').addEventListener('click', () => GSTApp.gstr1.saveB2BInvoice());
+
+  // GSTR-1 Add HSN Summary modal (backdrop-locked)
+  const add1HsnModal = document.getElementById('add1HsnModal');
+  const closeAdd1Hsn = () => { if (!document.getElementById('saveAdd1HsnBtn').disabled) add1HsnModal.classList.remove('open'); };
+  document.getElementById('closeAdd1HsnBtn').addEventListener('click', closeAdd1Hsn);
+  document.getElementById('cancelAdd1HsnBtn').addEventListener('click', closeAdd1Hsn);
+  document.getElementById('hsn1Code').addEventListener('blur', () => GSTApp.gstr1.lookupHsnCode());
+  ['hsn1Qty', 'hsn1Txval', 'hsn1Igst', 'hsn1Cgst', 'hsn1Sgst', 'hsn1Cess'].forEach(id => {
+    document.getElementById(id)?.addEventListener('blur', e => GSTApp.gstr1.formatMoneyInput(e.target));
+  });
+  document.getElementById('hsn1Cgst').addEventListener('input', e => { document.getElementById('hsn1Sgst').value = e.target.value; });
+  document.getElementById('hsn1Sgst').addEventListener('input', e => { document.getElementById('hsn1Cgst').value = e.target.value; });
+  document.getElementById('saveAdd1HsnBtn').addEventListener('click', () => GSTApp.gstr1.saveHsnSummary());
+
+  // GSTR-1 Add Document Issued modal (backdrop-locked)
+  const add1DocModal = document.getElementById('add1DocModal');
+  const closeAdd1Doc = () => { if (!document.getElementById('saveAdd1DocBtn').disabled) add1DocModal.classList.remove('open'); };
+  document.getElementById('closeAdd1DocBtn').addEventListener('click', closeAdd1Doc);
+  document.getElementById('cancelAdd1DocBtn').addEventListener('click', closeAdd1Doc);
+  ['doc1From', 'doc1To', 'doc1Tot', 'doc1Cancel'].forEach(id => {
+    document.getElementById(id)?.addEventListener('input', () => GSTApp.gstr1.recalcDocNet());
+  });
+  document.getElementById('saveAdd1DocBtn').addEventListener('click', () => GSTApp.gstr1.saveDocIssued());
 
   // GSTR-7 controls + persist selected FY/Period per GSTIN + auto-fetch
   document.getElementById('fy7Select').addEventListener('change', () => {

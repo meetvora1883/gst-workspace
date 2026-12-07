@@ -99,6 +99,39 @@ class GSTR1ModuleTests(unittest.TestCase):
         self.assertEqual(r_add.status_code, 200)
         self.assertTrue(r_add.get_json()["saved"])
 
+        r_hsn_lk = tc.get("/api/gstr1/hsn/lookup?code=44123190")
+        self.assertEqual(r_hsn_lk.status_code, 200)
+        self.assertEqual(r_hsn_lk.get_json()["items"][0]["desc"], "OTHER")
+
+        r_hsn_sv = tc.post("/api/gstr1/hsn/save", json={
+            "rtn_prd": "112026",
+            "supply_kind": "B2B",
+            "hsn_sc": "44123190",
+            "desc": "OTHER",
+            "user_desc": "PLYWOOD",
+            "uqc": "NOS-NUMBERS",
+            "rt": 18,
+            "qty": 10,
+            "txval": 10000,
+            "iamt": 0,
+            "camt": 900,
+            "samt": 900,
+            "csamt": 0,
+        })
+        self.assertEqual(r_hsn_sv.status_code, 200)
+        self.assertTrue(r_hsn_sv.get_json()["saved"])
+
+        r_doc_sv = tc.post("/api/gstr1/doc/save", json={
+            "rtn_prd": "112026",
+            "doc_num": 1,
+            "from": "54",
+            "to": "60",
+            "totnum": 7,
+            "cancel": 1,
+        })
+        self.assertEqual(r_doc_sv.status_code, 200)
+        self.assertTrue(r_doc_sv.get_json()["saved"])
+
         r_pdf = tc.get("/api/gstr1/pdf?rtn_prd=102026")
         self.assertEqual(r_pdf.status_code, 200)
         self.assertTrue(r_pdf.data.startswith(b"%PDF"))

@@ -71,6 +71,31 @@ def create_gstr1_blueprint() -> Blueprint:
         svc = current_app.extensions["gstr1_service"]
         return jsonify(ok_payload(svc.add_b2b_invoice(body)))
 
+    @bp.get("/api/gstr1/hsn/lookup")
+    @require_gst_auth
+    def lookup_hsn():
+        code = request.args.get("code", "")
+        svc = current_app.extensions["gstr1_service"]
+        return jsonify(ok_payload({"items": svc.lookup_hsn(code)}))
+
+    @bp.post("/api/gstr1/hsn/save")
+    @require_gst_auth
+    def save_hsn_summary():
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            raise ValueError("JSON object body is required.")
+        svc = current_app.extensions["gstr1_service"]
+        return jsonify(ok_payload(svc.save_hsn_summary(body)))
+
+    @bp.post("/api/gstr1/doc/save")
+    @require_gst_auth
+    def save_doc_issued():
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            raise ValueError("JSON object body is required.")
+        svc = current_app.extensions["gstr1_service"]
+        return jsonify(ok_payload(svc.save_doc_issued(body)))
+
     @bp.get("/api/gstr1/pdf")
     @require_gst_auth
     def download_pdf():

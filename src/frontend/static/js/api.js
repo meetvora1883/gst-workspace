@@ -247,6 +247,26 @@ GSTApp.api = {
     });
   },
 
+  lookupGstr1Hsn(code) {
+    return this.json('/api/gstr1/hsn/lookup?code=' + encodeURIComponent(code));
+  },
+
+  saveGstr1Hsn(payload) {
+    return this.json('/api/gstr1/hsn/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  saveGstr1Doc(payload) {
+    return this.json('/api/gstr1/doc/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  },
+
   bulkGstr1Range(fromPrd, toPrd) {
     return this.json('/api/gstr1/bulk-range', {
       method: 'POST',

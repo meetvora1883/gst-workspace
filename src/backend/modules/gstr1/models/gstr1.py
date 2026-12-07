@@ -239,6 +239,47 @@ def flatten_processed_invoices(
     sec = sec_name.upper()
 
     proc_list = data.get("processedInvoice") or []
+    if sec == "HSN":
+        hsn_rows: list[dict[str, Any]] = []
+        if isinstance(proc_list, list) and proc_list and isinstance(proc_list[0], dict) and ("hsn_b2b" in proc_list[0] or "hsn_b2c" in proc_list[0]):
+            for grp_wrap in proc_list:
+                for btype, key in (("HSN-B2B", "hsn_b2b"), ("HSN-B2C", "hsn_b2c")):
+                    for h in grp_wrap.get(key) or []:
+                        if isinstance(h, dict):
+                            hsn_rows.append((btype, h))
+        else:
+            for h in (data.get("hsn") or {}).get("data") or []:
+                if isinstance(h, dict):
+                    hsn_rows.append(("HSN", h))
+            for btype, key in (("HSN-B2B", "hsn_b2b"), ("HSN-B2C", "hsn_b2c")):
+                for h in data.get(key) or []:
+                    if isinstance(h, dict):
+                        hsn_rows.append((btype, h))
+        for btype, hsn_grp in hsn_rows:
+            rows.append(
+                {
+                    "section": "HSN",
+                    "ctin": str(hsn_grp.get("uqc") or ""),
+                    "trdnm": str(hsn_grp.get("user_desc") or hsn_grp.get("desc") or ""),
+                    "inum": str(hsn_grp.get("hsn_sc") or ""),
+                    "idt": f"Qty: {_f(hsn_grp.get('qty'))}",
+                    "pos": "",
+                    "inv_typ": f"{btype} • {hsn_grp.get('rt', 0)}%",
+                    "rchrg": "N",
+                    "val": round(_f(hsn_grp.get("val")) or (_f(hsn_grp.get("txval")) + _f(hsn_grp.get("iamt")) + _f(hsn_grp.get("camt")) + _f(hsn_grp.get("samt")) + _f(hsn_grp.get("csamt"))), 2),
+                    "txval": round(_f(hsn_grp.get("txval")), 2),
+                    "igst": round(_f(hsn_grp.get("iamt")), 2),
+                    "cgst": round(_f(hsn_grp.get("camt")), 2),
+                    "sgst": round(_f(hsn_grp.get("samt")), 2),
+                    "cess": round(_f(hsn_grp.get("csamt")), 2),
+                    "flag": "U",
+                    "srctyp": "",
+                    "irn": "",
+                    "irngendate": "",
+                }
+            )
+        return rows
+
     if isinstance(proc_list, list) and proc_list:
         for inv in proc_list:
             if not isinstance(inv, dict):
