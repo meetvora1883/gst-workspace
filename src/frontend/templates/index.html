@@ -961,6 +961,73 @@
     </div>
   </div>
 
+  <!-- GSTR-1 BULK IMPORT MODAL (CSV / EXCEL) -->
+  <div id="bulkImport1Modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="bulkImport1Title">
+    <div class="modal modal-wide" style="max-width: 980px;">
+      <div class="card-head" style="flex-wrap:nowrap; align-items:flex-start;">
+        <div>
+          <h2 id="bulkImport1Title">GSTR-1 — Advance Bulk Import (One-by-One + Duplicate Guard)</h2>
+          <div class="muted">Import B2B / SEZ / DE invoices, Table 12 HSN Summary, and Table 13 Documents Issued from GST Portal or TallyPrime CSV / Excel (.xlsx). Checks GST Portal first so existing records are never duplicated.</div>
+        </div>
+        <button id="closeBulk1Btn" class="btn sec modal-close" type="button" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="form-grid" style="align-items:end;">
+        <div style="grid-column: span 2;">
+          <label for="bulk1File">Select GSTR-1 CSV or Excel (.xlsx) File *</label>
+          <input id="bulk1File" type="file" accept=".csv,.xlsx,.xlsm" style="padding:8px;">
+        </div>
+        <div class="actions no-top" style="margin:0;">
+          <button id="analyzeBulk1Btn" class="btn" type="button">Analyze &amp; Check Portal Duplicates</button>
+        </div>
+      </div>
+
+      <div id="bulk1SummaryBar" class="hidden" style="margin-top:14px; padding:12px; border:1px solid var(--border); border-radius:10px; background:rgba(15,23,42,.35);">
+        <div style="display:flex; flex-wrap:wrap; gap:14px; align-items:center; justify-content:space-between;">
+          <div id="bulk1SummaryText" style="font-size:13px;"></div>
+          <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:13px;">
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="bulk1FilterB2b" checked> B2B / SEZ / DE</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="bulk1FilterHsn" checked> HSN (Table 12)</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="bulk1FilterDoc" checked> Docs Issued (Table 13)</label>
+          </div>
+        </div>
+        <div id="bulk1ProgressWrap" class="hidden" style="margin-top:10px;">
+          <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+            <span id="bulk1ProgressLabel">Preparing...</span>
+            <span id="bulk1ProgressPct">0%</span>
+          </div>
+          <div style="height:8px; border-radius:999px; background:rgba(148,163,184,.2); overflow:hidden;">
+            <div id="bulk1ProgressBar" style="height:100%; width:0%; background:var(--accent); transition:width .2s;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="bulk1TableWrap" class="gstr2b-table-scroll hidden" style="max-height:340px; margin-top:12px; border:1px solid var(--border); border-radius:10px;">
+        <table class="gstr2b-data-table" style="font-size:12.5px;">
+          <thead>
+            <tr>
+              <th style="width:34px;"><input type="checkbox" id="bulk1CheckAll" title="Toggle all Ready items"></th>
+              <th>Type</th>
+              <th>Reference / GSTIN / HSN</th>
+              <th>Details / Date / Range</th>
+              <th class="num">Taxable / Total</th>
+              <th>Portal Check</th>
+              <th>Import Status</th>
+            </tr>
+          </thead>
+          <tbody id="bulk1PreviewBody"></tbody>
+        </table>
+      </div>
+
+      <div id="bulk1Alert" class="alert" style="margin-top:10px;"></div>
+      <div class="actions modal-actions">
+        <button id="cancelBulk1Btn" class="btn sec" type="button">Close</button>
+        <button id="stopBulk1Btn" class="btn sec hidden" type="button">Stop Import</button>
+        <button id="startBulk1Btn" class="btn" type="button" disabled>Start One-by-One Import</button>
+      </div>
+    </div>
+  </div>
+
   <!-- BULK DOWNLOAD GSTR-1 MODAL -->
   <div id="bulk1Modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="bulk1ModalTitle">
     <div class="modal modal-wide">

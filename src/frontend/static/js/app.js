@@ -687,6 +687,21 @@ GSTApp.enhanceSelects = function enhanceSelects(root = document) {
   });
   document.getElementById('saveAdd1DocBtn').addEventListener('click', () => GSTApp.gstr1.saveDocIssued());
 
+  // GSTR-1 Bulk Import modal (backdrop-locked)
+  const bulk1Modal = document.getElementById('bulkImport1Modal');
+  const closeBulk1 = () => { if (!GSTApp.gstr1._bulkRunning) bulk1Modal.classList.remove('open'); };
+  document.getElementById('closeBulk1Btn').addEventListener('click', closeBulk1);
+  document.getElementById('cancelBulk1Btn').addEventListener('click', closeBulk1);
+  document.getElementById('analyzeBulk1Btn').addEventListener('click', () => GSTApp.gstr1.analyzeBulkImport());
+  document.getElementById('startBulk1Btn').addEventListener('click', () => GSTApp.gstr1.startBulkImport());
+  document.getElementById('stopBulk1Btn').addEventListener('click', () => GSTApp.gstr1.stopBulkImport());
+  ['bulk1FilterB2b', 'bulk1FilterHsn', 'bulk1FilterDoc'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', () => GSTApp.gstr1.renderBulkPreview());
+  });
+  document.getElementById('bulk1CheckAll')?.addEventListener('change', e => {
+    GSTApp.gstr1.toggleAllBulkReady(e.target.checked);
+  });
+
   // GSTR-7 controls + persist selected FY/Period per GSTIN + auto-fetch
   document.getElementById('fy7Select').addEventListener('change', () => {
     GSTApp.gstr7.onFyChange();

@@ -353,6 +353,8 @@ class GSTR1Service:
         # Optional duplicate check (matches portal workflow)
         dup = self.check_invoice_duplicate(period, inum, "B2B")
         if not dup.get("available"):
+            if payload.get("skip_if_exists"):
+                return {"saved": False, "skipped": True, "rtn_prd": period, "ctin": ctin, "inum": inum, "reason": dup.get("message") or f"Invoice {inum} already exists on GST Portal."}
             raise ValueError(dup.get("message") or f"Invoice {inum} already exists for {period}.")
 
         itms_payload: list[dict[str, Any]] = []
@@ -436,6 +438,17 @@ class GSTR1Service:
             raise ValueError("HSN/SAC code is required.")
         if txval <= 0:
             raise ValueError("Taxable value must be greater than 0.")
+        if payload.get("skip_if_exists"):
+            uqc_code = uqc.split("-", 1)[0].strip().upper()
+            try:
+                for ex in self.fetch_section_invoices(period, "HSN"):
+                    ex_uqc = str(ex.get("uqc") or "").split("-", 1)[0].strip().upper()
+                    ex_rt = round(float(ex.get("rt") or 0), 2)
+                    ex_sk = "B2C" if "b2c" in str(ex.get("section") or "").lower() else "B2B"
+                    if str(ex.get("hsn_sc") or "").strip() == hsn_sc and ex_uqc == uqc_code and ex_rt == round(rt, 2) and ex_sk == supply_kind:
+                        return {"saved": False, "skipped": True, "rtn_prd": period, "hsn_sc": hsn_sc, "reason": "HSN row already exists on GST Portal."}
+            except Exception:
+                pass
 
         entry = {
             "hsn_sc": hsn_sc,
@@ -475,6 +488,17 @@ class GSTR1Service:
             raise ValueError("From and To serial numbers are required.")
         if totnum <= 0:
             raise ValueError("Total number of documents must be greater than 0.")
+        if payload.get("skip_if_exists"):
+            try:
+                for ex in self.fetch_section_invoices(period, "DOC"):
+                    if (
+                        int(ex.get("doc_num") or 1) == doc_num
+                        and str(ex.get("from") or "").strip().upper() == sr_from.upper()
+                        and str(ex.get("to") or "").strip().upper() == sr_to.upper()
+                    ):
+                        return {"saved": False, "skipped": True, "rtn_prd": period, "doc_num": doc_num, "reason": "Document range already exists on GST Portal."}
+            except Exception:
+                pass
 
         doc_types = [
             (1, "Invoices for outward supply"),
@@ -548,3 +572,9 @@ class GSTR1Service:
             if items_out:
                 return items_out
         return []
+
+    def preview_bulk_import(self, period: str, file_bytes: bytes, filename: str) -> dict[str, Any]:
+        """Parse CSV/XLSX GSTR-1 export and cross-check live GST Portal data for duplicates."""
+        from src.backend.modules.gstr1.services.gstr1_bulk_import import build_bulk_import_preview
+
+        return build_bulk_import_preview(self, period, file_bytes, filename)

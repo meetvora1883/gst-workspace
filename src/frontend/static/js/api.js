@@ -267,6 +267,22 @@ GSTApp.api = {
     });
   },
 
+  async previewGstr1BulkImport(rtnPrd, file) {
+    const fd = new FormData();
+    fd.append('rtn_prd', rtnPrd);
+    fd.append('file', file);
+    const res = await fetch('/api/gstr1/bulk-import/preview', {
+      method: 'POST',
+      credentials: 'same-origin',
+      body: fd,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.ok === false) {
+      throw new Error(data.error || ('HTTP ' + res.status));
+    }
+    return data;
+  },
+
   bulkGstr1Range(fromPrd, toPrd) {
     return this.json('/api/gstr1/bulk-range', {
       method: 'POST',

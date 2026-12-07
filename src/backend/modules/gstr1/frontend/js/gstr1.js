@@ -467,6 +467,7 @@ GSTApp.gstr1 = {
             <button class="btn" id="g1BottomAddBtn" type="button" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : ''}>${isFiledLocked ? '🔒 Add B2B Invoice (Filed)' : '+ ADD B2B INVOICE'}</button>
             <button class="btn secondary" id="g1BottomHsnBtn" type="button" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : ''}>${isFiledLocked ? '🔒 HSN Summary (Filed)' : '+ ADD HSN SUMMARY (12)'}</button>
             <button class="btn secondary" id="g1BottomDocBtn" type="button" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : ''}>${isFiledLocked ? '🔒 Documents Issued (Filed)' : '+ ADD DOC ISSUED (13)'}</button>
+            <button class="btn secondary" id="g1BottomBulkBtn" type="button" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : ''}>${isFiledLocked ? '🔒 Bulk Import (Filed)' : '⬆ BULK IMPORT (CSV / EXCEL)'}</button>
           </div>
         </div>`;
     } else {
@@ -531,6 +532,7 @@ GSTApp.gstr1 = {
             <button class="btn" id="g1BottomAddBtn" type="button" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : ''}>${isFiledLocked ? '🔒 Add B2B Invoice (Filed)' : '+ ADD B2B INVOICE'}</button>
             <button class="btn secondary" id="g1BottomHsnBtn" type="button" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : ''}>${isFiledLocked ? '🔒 HSN Summary (Filed)' : '+ ADD HSN SUMMARY (12)'}</button>
             <button class="btn secondary" id="g1BottomDocBtn" type="button" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : ''}>${isFiledLocked ? '🔒 Documents Issued (Filed)' : '+ ADD DOC ISSUED (13)'}</button>
+            <button class="btn secondary" id="g1BottomBulkBtn" type="button" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : ''}>${isFiledLocked ? '🔒 Bulk Import (Filed)' : '⬆ BULK IMPORT (CSV / EXCEL)'}</button>
           </div>
         </div>`;
     }
@@ -650,6 +652,10 @@ GSTApp.gstr1 = {
     const bottomDoc = document.getElementById('g1BottomDocBtn');
     if (bottomDoc) {
       bottomDoc.onclick = () => this.openDocModal();
+    }
+    const bottomBulk = document.getElementById('g1BottomBulkBtn');
+    if (bottomBulk) {
+      bottomBulk.onclick = () => this.openBulkImportModal();
     }
   },
 
@@ -978,13 +984,13 @@ GSTApp.gstr1 = {
     const modal = document.getElementById('add1HsnModal');
     if (!modal) return;
     const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
-    setVal('hsn1Type', 'hsn_b2b');
+    setVal('hsn1Kind', 'B2B');
     setVal('hsn1Code', '');
-    setVal('hsn1PortalDesc', '');
     setVal('hsn1Desc', '');
-    setVal('hsn1Uqc', 'NOS-NUMBERS');
+    setVal('hsn1UserDesc', '');
+    setVal('hsn1Uqc', 'NOS');
     setVal('hsn1Rt', '18');
-    ['hsn1Type', 'hsn1Uqc', 'hsn1Rt'].forEach(id => {
+    ['hsn1Kind', 'hsn1Uqc', 'hsn1Rt'].forEach(id => {
       document.getElementById(id)?.dispatchEvent(new Event('change'));
     });
     setVal('hsn1Qty', '1');
@@ -1000,14 +1006,14 @@ GSTApp.gstr1 = {
 
   async lookupHsnCode() {
     const code = (document.getElementById('hsn1Code')?.value || '').trim();
-    const portalDesc = document.getElementById('hsn1PortalDesc');
-    const desc = document.getElementById('hsn1Desc');
+    const portalDesc = document.getElementById('hsn1Desc');
+    const userDesc = document.getElementById('hsn1UserDesc');
     if (!code || code.length < 2) return;
     try {
       const res = await GSTApp.api.lookupGstr1Hsn(code);
       const name = res.items?.[0]?.desc || '';
       if (portalDesc) portalDesc.value = name || 'Not found on portal';
-      if (desc && !desc.value.trim() && name) desc.value = name;
+      if (userDesc && !userDesc.value.trim() && name) userDesc.value = name;
     } catch (_) {
       if (portalDesc) portalDesc.value = '';
     }
@@ -1022,16 +1028,16 @@ GSTApp.gstr1 = {
       if (alertBox) { alertBox.className = 'alert err'; alertBox.textContent = 'Select a return period and enter a valid HSN/SAC code.'; }
       return;
     }
-    const supplyType = document.getElementById('hsn1Type')?.value || 'hsn_b2b';
-    const portalDesc = (document.getElementById('hsn1PortalDesc')?.value || '').trim();
-    const userDesc = (document.getElementById('hsn1Desc')?.value || '').trim();
+    const supplyKind = document.getElementById('hsn1Kind')?.value || 'B2B';
+    const portalDesc = (document.getElementById('hsn1Desc')?.value || '').trim();
+    const userDesc = (document.getElementById('hsn1UserDesc')?.value || '').trim();
     const payload = {
       rtn_prd: period,
-      supply_kind: supplyType === 'hsn_b2c' ? 'B2C' : 'B2B',
+      supply_kind: supplyKind,
       hsn_sc,
       desc: portalDesc || userDesc,
       user_desc: userDesc || portalDesc,
-      uqc: document.getElementById('hsn1Uqc')?.value || 'NOS-NUMBERS',
+      uqc: document.getElementById('hsn1Uqc')?.value || 'NOS',
       rt: parseFloat(document.getElementById('hsn1Rt')?.value || 0) || 0,
       qty: parseFloat(document.getElementById('hsn1Qty')?.value || 0) || 0,
       txval: parseFloat(document.getElementById('hsn1Txval')?.value || 0) || 0,
@@ -1057,7 +1063,7 @@ GSTApp.gstr1 = {
   openDocModal() {
     const modal = document.getElementById('add1DocModal');
     if (!modal) return;
-    const docNum = document.getElementById('doc1Num');
+    const docNum = document.getElementById('doc1Type');
     if (docNum) { docNum.value = '1'; docNum.dispatchEvent(new Event('change')); }
     ['doc1From', 'doc1To'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
     ['doc1Tot', 'doc1Cancel', 'doc1Net'].forEach(id => { const el = document.getElementById(id); if (el) el.value = '0'; });
@@ -1085,7 +1091,7 @@ GSTApp.gstr1 = {
     }
     const payload = {
       rtn_prd: period,
-      doc_num: parseInt(document.getElementById('doc1Num')?.value || '1', 10) || 1,
+      doc_num: parseInt(document.getElementById('doc1Type')?.value || '1', 10) || 1,
       from,
       to,
       totnum: parseInt(document.getElementById('doc1Tot')?.value || '0', 10) || 0,
@@ -1103,6 +1109,272 @@ GSTApp.gstr1 = {
     } finally {
       if (btn) btn.disabled = false;
     }
+  },
+
+  _bulkData: null,
+  _bulkRunning: false,
+  _bulkStopRequested: false,
+
+  openBulkImportModal() {
+    const modal = document.getElementById('bulkImport1Modal');
+    if (!modal) return;
+    this._bulkData = null;
+    this._bulkRunning = false;
+    this._bulkStopRequested = false;
+    const f = document.getElementById('bulk1File');
+    if (f) f.value = '';
+    document.getElementById('bulk1SummaryBar')?.classList.add('hidden');
+    document.getElementById('bulk1TableWrap')?.classList.add('hidden');
+    document.getElementById('bulk1ProgressWrap')?.classList.add('hidden');
+    document.getElementById('stopBulk1Btn')?.classList.add('hidden');
+    const startBtn = document.getElementById('startBulk1Btn');
+    if (startBtn) startBtn.disabled = true;
+    const alertBox = document.getElementById('bulk1Alert');
+    if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
+    modal.classList.add('open');
+  },
+
+  async analyzeBulkImport() {
+    const period = document.getElementById('period1Select')?.value || '';
+    const file = document.getElementById('bulk1File')?.files?.[0];
+    const alertBox = document.getElementById('bulk1Alert');
+    const btn = document.getElementById('analyzeBulk1Btn');
+    if (!period) {
+      if (alertBox) { alertBox.className = 'alert err'; alertBox.textContent = 'Select a return period first.'; }
+      return;
+    }
+    if (!file) {
+      if (alertBox) { alertBox.className = 'alert err'; alertBox.textContent = 'Choose a .csv or .xlsx GSTR-1 file to analyze.'; }
+      return;
+    }
+    if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
+    if (btn) { btn.disabled = true; btn.textContent = 'Checking GST Portal...'; }
+    try {
+      const res = await GSTApp.api.previewGstr1BulkImport(period, file);
+      const items = [
+        ...(res.b2b || []).map((r, i) => ({ ...r, _uid: `b2b_${i}`, _checked: r.status === 'ready', _importState: r.status === 'duplicate' ? 'Skipped (Duplicate)' : (r.status === 'invalid' ? 'Invalid' : 'Pending') })),
+        ...(res.hsn || []).map((r, i) => ({ ...r, _uid: `hsn_${i}`, _checked: r.status === 'ready', _importState: r.status === 'duplicate' ? 'Skipped (Duplicate)' : (r.status === 'invalid' ? 'Invalid' : 'Pending') })),
+        ...(res.doc || []).map((r, i) => ({ ...r, _uid: `doc_${i}`, _checked: r.status === 'ready', _importState: r.status === 'duplicate' ? 'Skipped (Duplicate)' : (r.status === 'invalid' ? 'Invalid' : 'Pending') })),
+      ];
+      this._bulkData = { period: res.rtn_prd, summary: res.summary, items };
+      this.renderBulkPreview();
+    } catch (err) {
+      if (alertBox) { alertBox.className = 'alert err'; alertBox.textContent = err.message || 'Failed to parse file.'; }
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'Analyze & Check Portal Duplicates'; }
+    }
+  },
+
+  _visibleBulkItems() {
+    if (!this._bulkData) return [];
+    const showB2b = document.getElementById('bulk1FilterB2b')?.checked !== false;
+    const showHsn = document.getElementById('bulk1FilterHsn')?.checked !== false;
+    const showDoc = document.getElementById('bulk1FilterDoc')?.checked !== false;
+    return this._bulkData.items.filter(it =>
+      (it.category === 'B2B' && showB2b)
+      || (it.category === 'HSN' && showHsn)
+      || (it.category === 'DOC' && showDoc)
+    );
+  },
+
+  toggleAllBulkReady(checked) {
+    for (const it of this._visibleBulkItems()) {
+      if (it.status === 'ready') it._checked = Boolean(checked);
+    }
+    this.renderBulkPreview();
+  },
+
+  renderBulkPreview() {
+    if (!this._bulkData) return;
+    const s = this._bulkData.summary || {};
+    const sumBar = document.getElementById('bulk1SummaryBar');
+    const sumText = document.getElementById('bulk1SummaryText');
+    const wrap = document.getElementById('bulk1TableWrap');
+    const tbody = document.getElementById('bulk1PreviewBody');
+    const startBtn = document.getElementById('startBulk1Btn');
+    if (sumBar) sumBar.classList.remove('hidden');
+    if (wrap) wrap.classList.remove('hidden');
+    if (sumText) {
+      sumText.innerHTML = `
+        <strong>B2B/SEZ/DE:</strong> ${s.b2b?.ready || 0} Ready / ${s.b2b?.duplicate || 0} Duplicate &nbsp;|&nbsp;
+        <strong>HSN (12):</strong> ${s.hsn?.ready || 0} Ready / ${s.hsn?.duplicate || 0} Duplicate &nbsp;|&nbsp;
+        <strong>Docs (13):</strong> ${s.doc?.ready || 0} Ready / ${s.doc?.duplicate || 0} Duplicate`;
+    }
+    const visible = this._visibleBulkItems();
+    if (tbody) {
+      tbody.innerHTML = visible.length ? visible.map(it => {
+        let ref = '';
+        let detail = '';
+        let amt = '0.00';
+        if (it.category === 'B2B') {
+          ref = `${this.esc(it.ctin)} • <strong>${this.esc(it.inum)}</strong>`;
+          detail = `${this.esc(it.idt)} • ${this.esc(it.recipient_name || '')} (${this.esc(it.inv_typ)})`;
+          amt = this.fmtNum(it.txval);
+        } else if (it.category === 'HSN') {
+          ref = `HSN <strong>${this.esc(it.hsn_sc)}</strong> (${this.esc(it.supply_kind)})`;
+          detail = `${this.esc(it.uqc)} • Qty ${this.fmtNum(it.qty)} • ${it.rt}% • ${this.esc(it.desc)}`;
+          amt = this.fmtNum(it.txval);
+        } else {
+          ref = `Doc #${it.doc_num}: <strong>${this.esc(it.from)} → ${this.esc(it.to)}</strong>`;
+          detail = `${this.esc(it.doc_typ)} • Total ${it.totnum}, Cancelled ${it.cancel}, Net ${it.net_issue}`;
+          amt = `${it.net_issue} Net`;
+        }
+        const badgeCls = it.status === 'ready' ? 'ok' : (it.status === 'duplicate' ? 'warn' : 'err');
+        const badgeTxt = it.status === 'ready' ? 'Ready' : (it.status === 'duplicate' ? 'On Portal' : 'Invalid');
+        return `
+          <tr data-bulk-uid="${this.esc(it._uid)}">
+            <td><input type="checkbox" class="bulk1-row-chk" data-uid="${this.esc(it._uid)}" ${it._checked ? 'checked' : ''} ${it.status !== 'ready' || this._bulkRunning ? 'disabled' : ''}></td>
+            <td><span class="badge">${this.esc(it.category)}</span></td>
+            <td>${ref}</td>
+            <td>${detail}</td>
+            <td class="num">${amt}</td>
+            <td><span class="badge ${badgeCls}" title="${this.esc(it.reason)}">${badgeTxt}</span></td>
+            <td class="bulk1-state">${this.esc(it._importState)}</td>
+          </tr>`;
+      }).join('') : '<tr><td colspan="7" class="muted" style="text-align:center;">No records match selected sections.</td></tr>';
+      tbody.querySelectorAll('.bulk1-row-chk').forEach(chk => {
+        chk.onchange = () => {
+          const item = this._bulkData.items.find(x => x._uid === chk.dataset.uid);
+          if (item) item._checked = chk.checked;
+          this._updateBulkStartBtn();
+        };
+      });
+    }
+    this._updateBulkStartBtn();
+  },
+
+  _updateBulkStartBtn() {
+    const startBtn = document.getElementById('startBulk1Btn');
+    if (!startBtn || !this._bulkData) return;
+    const readyCount = this._visibleBulkItems().filter(x => x._checked && x.status === 'ready').length;
+    startBtn.disabled = this._bulkRunning || readyCount === 0;
+    startBtn.textContent = readyCount > 0 ? `Start One-by-One Import (${readyCount})` : 'Start One-by-One Import';
+  },
+
+  stopBulkImport() {
+    this._bulkStopRequested = true;
+  },
+
+  async startBulkImport() {
+    if (!this._bulkData || this._bulkRunning) return;
+    const queue = this._visibleBulkItems().filter(x => x._checked && x.status === 'ready');
+    if (!queue.length) return;
+
+    this._bulkRunning = true;
+    this._bulkStopRequested = false;
+    const period = this._bulkData.period;
+    const progWrap = document.getElementById('bulk1ProgressWrap');
+    const progLbl = document.getElementById('bulk1ProgressLabel');
+    const progPct = document.getElementById('bulk1ProgressPct');
+    const progBar = document.getElementById('bulk1ProgressBar');
+    const stopBtn = document.getElementById('stopBulk1Btn');
+    const alertBox = document.getElementById('bulk1Alert');
+    if (progWrap) progWrap.classList.remove('hidden');
+    if (stopBtn) stopBtn.classList.remove('hidden');
+    if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
+    this.renderBulkPreview();
+
+    let imported = 0;
+    let skipped = 0;
+    let failed = 0;
+
+    for (let idx = 0; idx < queue.length; idx++) {
+      if (this._bulkStopRequested) break;
+      const item = queue[idx];
+      item._importState = 'Checking & Uploading...';
+      this._patchBulkRowState(item._uid, item._importState);
+      const pct = Math.round(((idx) / queue.length) * 100);
+      if (progLbl) progLbl.textContent = `Importing ${idx + 1} of ${queue.length} (${item.category})...`;
+      if (progPct) progPct.textContent = `${pct}%`;
+      if (progBar) progBar.style.width = `${pct}%`;
+
+      try {
+        let res;
+        if (item.category === 'B2B') {
+          res = await GSTApp.api.addGstr1B2BInvoice({
+            rtn_prd: period,
+            ctin: item.ctin,
+            recipient_name: item.recipient_name || '',
+            inum: item.inum,
+            idt: item.idt,
+            pos: item.pos,
+            inv_typ: item.inv_typ,
+            rchrg: item.rchrg,
+            val: item.val,
+            items: item.items,
+            skip_if_exists: true,
+          });
+        } else if (item.category === 'HSN') {
+          res = await GSTApp.api.saveGstr1Hsn({
+            rtn_prd: period,
+            supply_kind: item.supply_kind,
+            hsn_sc: item.hsn_sc,
+            desc: item.desc,
+            user_desc: item.user_desc,
+            uqc: item.uqc,
+            rt: item.rt,
+            qty: item.qty,
+            txval: item.txval,
+            iamt: item.iamt,
+            camt: item.camt,
+            samt: item.samt,
+            csamt: item.csamt,
+            skip_if_exists: true,
+          });
+        } else {
+          res = await GSTApp.api.saveGstr1Doc({
+            rtn_prd: period,
+            doc_num: item.doc_num,
+            doc_typ: item.doc_typ,
+            from: item.from,
+            to: item.to,
+            totnum: item.totnum,
+            cancel: item.cancel,
+            skip_if_exists: true,
+          });
+        }
+
+        if (res && res.skipped) {
+          skipped++;
+          item._importState = 'Skipped (Already on Portal)';
+          item.status = 'duplicate';
+          item._checked = false;
+        } else {
+          imported++;
+          item._importState = 'Imported ✓';
+          item._checked = false;
+        }
+      } catch (err) {
+        failed++;
+        item._importState = `Error: ${err.message || 'Failed'}`;
+      }
+      this._patchBulkRowState(item._uid, item._importState);
+    }
+
+    const donePct = this._bulkStopRequested ? Math.round(((imported + skipped + failed) / queue.length) * 100) : 100;
+    if (progLbl) progLbl.textContent = this._bulkStopRequested
+      ? `Stopped (${imported} imported, ${skipped} skipped, ${failed} failed)`
+      : `Completed (${imported} imported, ${skipped} skipped, ${failed} failed)`;
+    if (progPct) progPct.textContent = `${donePct}%`;
+    if (progBar) progBar.style.width = `${donePct}%`;
+
+    this._bulkRunning = false;
+    if (stopBtn) stopBtn.classList.add('hidden');
+    this.renderBulkPreview();
+    if (alertBox) {
+      alertBox.className = failed ? 'alert err' : 'alert ok';
+      alertBox.textContent = `Bulk import finished: ${imported} imported, ${skipped} skipped (duplicate), ${failed} failed.`;
+    }
+    if (imported > 0) {
+      GSTApp.toast(`Imported ${imported} GSTR-1 record(s) one by one.`, 'ok');
+      await this.fetchReturn();
+    }
+  },
+
+  _patchBulkRowState(uid, text) {
+    const tr = document.querySelector(`tr[data-bulk-uid="${CSS.escape(uid)}"]`);
+    const cell = tr?.querySelector('.bulk1-state');
+    if (cell) cell.textContent = text;
   },
 
   downloadPdf() {
@@ -1177,13 +1449,13 @@ GSTApp.gstr1 = {
     const modal = document.getElementById('add1HsnModal');
     if (!modal) return;
     const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
-    setVal('hsn1Type', 'hsn_b2b');
+    setVal('hsn1Kind', 'B2B');
     setVal('hsn1Code', '');
-    setVal('hsn1PortalDesc', '');
     setVal('hsn1Desc', '');
-    setVal('hsn1Uqc', 'NOS-NUMBERS');
+    setVal('hsn1UserDesc', '');
+    setVal('hsn1Uqc', 'NOS');
     setVal('hsn1Rt', '18');
-    ['hsn1Type', 'hsn1Uqc', 'hsn1Rt'].forEach(id => {
+    ['hsn1Kind', 'hsn1Uqc', 'hsn1Rt'].forEach(id => {
       document.getElementById(id)?.dispatchEvent(new Event('change'));
     });
     setVal('hsn1Qty', '1');
@@ -1199,14 +1471,14 @@ GSTApp.gstr1 = {
 
   async lookupHsnCode() {
     const code = (document.getElementById('hsn1Code')?.value || '').trim();
-    const portalDesc = document.getElementById('hsn1PortalDesc');
-    const desc = document.getElementById('hsn1Desc');
+    const portalDesc = document.getElementById('hsn1Desc');
+    const userDesc = document.getElementById('hsn1UserDesc');
     if (!code || code.length < 2) return;
     try {
       const res = await GSTApp.api.lookupGstr1Hsn(code);
       const name = res.items?.[0]?.desc || '';
       if (portalDesc) portalDesc.value = name || 'Not found on portal';
-      if (desc && !desc.value.trim() && name) desc.value = name;
+      if (userDesc && !userDesc.value.trim() && name) userDesc.value = name;
     } catch (_) {
       if (portalDesc) portalDesc.value = '';
     }
@@ -1221,16 +1493,16 @@ GSTApp.gstr1 = {
       if (alertBox) { alertBox.className = 'alert err'; alertBox.textContent = 'Select a return period and enter a valid HSN/SAC code.'; }
       return;
     }
-    const supplyType = document.getElementById('hsn1Type')?.value || 'hsn_b2b';
-    const portalDesc = (document.getElementById('hsn1PortalDesc')?.value || '').trim();
-    const userDesc = (document.getElementById('hsn1Desc')?.value || '').trim();
+    const supplyKind = document.getElementById('hsn1Kind')?.value || 'B2B';
+    const portalDesc = (document.getElementById('hsn1Desc')?.value || '').trim();
+    const userDesc = (document.getElementById('hsn1UserDesc')?.value || '').trim();
     const payload = {
       rtn_prd: period,
-      supply_kind: supplyType === 'hsn_b2c' ? 'B2C' : 'B2B',
+      supply_kind: supplyKind,
       hsn_sc,
       desc: portalDesc || userDesc,
       user_desc: userDesc || portalDesc,
-      uqc: document.getElementById('hsn1Uqc')?.value || 'NOS-NUMBERS',
+      uqc: document.getElementById('hsn1Uqc')?.value || 'NOS',
       rt: parseFloat(document.getElementById('hsn1Rt')?.value || 0) || 0,
       qty: parseFloat(document.getElementById('hsn1Qty')?.value || 0) || 0,
       txval: parseFloat(document.getElementById('hsn1Txval')?.value || 0) || 0,
@@ -1256,7 +1528,7 @@ GSTApp.gstr1 = {
   openDocModal() {
     const modal = document.getElementById('add1DocModal');
     if (!modal) return;
-    const docNum = document.getElementById('doc1Num');
+    const docNum = document.getElementById('doc1Type');
     if (docNum) { docNum.value = '1'; docNum.dispatchEvent(new Event('change')); }
     ['doc1From', 'doc1To'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
     ['doc1Tot', 'doc1Cancel', 'doc1Net'].forEach(id => { const el = document.getElementById(id); if (el) el.value = '0'; });
@@ -1284,7 +1556,7 @@ GSTApp.gstr1 = {
     }
     const payload = {
       rtn_prd: period,
-      doc_num: parseInt(document.getElementById('doc1Num')?.value || '1', 10) || 1,
+      doc_num: parseInt(document.getElementById('doc1Type')?.value || '1', 10) || 1,
       from,
       to,
       totnum: parseInt(document.getElementById('doc1Tot')?.value || '0', 10) || 0,
@@ -1302,5 +1574,271 @@ GSTApp.gstr1 = {
     } finally {
       if (btn) btn.disabled = false;
     }
+  },
+
+  _bulkData: null,
+  _bulkRunning: false,
+  _bulkStopRequested: false,
+
+  openBulkImportModal() {
+    const modal = document.getElementById('bulkImport1Modal');
+    if (!modal) return;
+    this._bulkData = null;
+    this._bulkRunning = false;
+    this._bulkStopRequested = false;
+    const f = document.getElementById('bulk1File');
+    if (f) f.value = '';
+    document.getElementById('bulk1SummaryBar')?.classList.add('hidden');
+    document.getElementById('bulk1TableWrap')?.classList.add('hidden');
+    document.getElementById('bulk1ProgressWrap')?.classList.add('hidden');
+    document.getElementById('stopBulk1Btn')?.classList.add('hidden');
+    const startBtn = document.getElementById('startBulk1Btn');
+    if (startBtn) startBtn.disabled = true;
+    const alertBox = document.getElementById('bulk1Alert');
+    if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
+    modal.classList.add('open');
+  },
+
+  async analyzeBulkImport() {
+    const period = document.getElementById('period1Select')?.value || '';
+    const file = document.getElementById('bulk1File')?.files?.[0];
+    const alertBox = document.getElementById('bulk1Alert');
+    const btn = document.getElementById('analyzeBulk1Btn');
+    if (!period) {
+      if (alertBox) { alertBox.className = 'alert err'; alertBox.textContent = 'Select a return period first.'; }
+      return;
+    }
+    if (!file) {
+      if (alertBox) { alertBox.className = 'alert err'; alertBox.textContent = 'Choose a .csv or .xlsx GSTR-1 file to analyze.'; }
+      return;
+    }
+    if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
+    if (btn) { btn.disabled = true; btn.textContent = 'Checking GST Portal...'; }
+    try {
+      const res = await GSTApp.api.previewGstr1BulkImport(period, file);
+      const items = [
+        ...(res.b2b || []).map((r, i) => ({ ...r, _uid: `b2b_${i}`, _checked: r.status === 'ready', _importState: r.status === 'duplicate' ? 'Skipped (Duplicate)' : (r.status === 'invalid' ? 'Invalid' : 'Pending') })),
+        ...(res.hsn || []).map((r, i) => ({ ...r, _uid: `hsn_${i}`, _checked: r.status === 'ready', _importState: r.status === 'duplicate' ? 'Skipped (Duplicate)' : (r.status === 'invalid' ? 'Invalid' : 'Pending') })),
+        ...(res.doc || []).map((r, i) => ({ ...r, _uid: `doc_${i}`, _checked: r.status === 'ready', _importState: r.status === 'duplicate' ? 'Skipped (Duplicate)' : (r.status === 'invalid' ? 'Invalid' : 'Pending') })),
+      ];
+      this._bulkData = { period: res.rtn_prd, summary: res.summary, items };
+      this.renderBulkPreview();
+    } catch (err) {
+      if (alertBox) { alertBox.className = 'alert err'; alertBox.textContent = err.message || 'Failed to parse file.'; }
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'Analyze & Check Portal Duplicates'; }
+    }
+  },
+
+  _visibleBulkItems() {
+    if (!this._bulkData) return [];
+    const showB2b = document.getElementById('bulk1FilterB2b')?.checked !== false;
+    const showHsn = document.getElementById('bulk1FilterHsn')?.checked !== false;
+    const showDoc = document.getElementById('bulk1FilterDoc')?.checked !== false;
+    return this._bulkData.items.filter(it =>
+      (it.category === 'B2B' && showB2b)
+      || (it.category === 'HSN' && showHsn)
+      || (it.category === 'DOC' && showDoc)
+    );
+  },
+
+  toggleAllBulkReady(checked) {
+    for (const it of this._visibleBulkItems()) {
+      if (it.status === 'ready') it._checked = Boolean(checked);
+    }
+    this.renderBulkPreview();
+  },
+
+  renderBulkPreview() {
+    if (!this._bulkData) return;
+    const s = this._bulkData.summary || {};
+    const sumBar = document.getElementById('bulk1SummaryBar');
+    const sumText = document.getElementById('bulk1SummaryText');
+    const wrap = document.getElementById('bulk1TableWrap');
+    const tbody = document.getElementById('bulk1PreviewBody');
+    const startBtn = document.getElementById('startBulk1Btn');
+    if (sumBar) sumBar.classList.remove('hidden');
+    if (wrap) wrap.classList.remove('hidden');
+    if (sumText) {
+      sumText.innerHTML = `
+        <strong>B2B/SEZ/DE:</strong> ${s.b2b?.ready || 0} Ready / ${s.b2b?.duplicate || 0} Duplicate &nbsp;|&nbsp;
+        <strong>HSN (12):</strong> ${s.hsn?.ready || 0} Ready / ${s.hsn?.duplicate || 0} Duplicate &nbsp;|&nbsp;
+        <strong>Docs (13):</strong> ${s.doc?.ready || 0} Ready / ${s.doc?.duplicate || 0} Duplicate`;
+    }
+    const visible = this._visibleBulkItems();
+    if (tbody) {
+      tbody.innerHTML = visible.length ? visible.map(it => {
+        let ref = '';
+        let detail = '';
+        let amt = '0.00';
+        if (it.category === 'B2B') {
+          ref = `${this.esc(it.ctin)} • <strong>${this.esc(it.inum)}</strong>`;
+          detail = `${this.esc(it.idt)} • ${this.esc(it.recipient_name || '')} (${this.esc(it.inv_typ)})`;
+          amt = this.fmtNum(it.txval);
+        } else if (it.category === 'HSN') {
+          ref = `HSN <strong>${this.esc(it.hsn_sc)}</strong> (${this.esc(it.supply_kind)})`;
+          detail = `${this.esc(it.uqc)} • Qty ${this.fmtNum(it.qty)} • ${it.rt}% • ${this.esc(it.desc)}`;
+          amt = this.fmtNum(it.txval);
+        } else {
+          ref = `Doc #${it.doc_num}: <strong>${this.esc(it.from)} → ${this.esc(it.to)}</strong>`;
+          detail = `${this.esc(it.doc_typ)} • Total ${it.totnum}, Cancelled ${it.cancel}, Net ${it.net_issue}`;
+          amt = `${it.net_issue} Net`;
+        }
+        const badgeCls = it.status === 'ready' ? 'ok' : (it.status === 'duplicate' ? 'warn' : 'err');
+        const badgeTxt = it.status === 'ready' ? 'Ready' : (it.status === 'duplicate' ? 'On Portal' : 'Invalid');
+        return `
+          <tr data-bulk-uid="${this.esc(it._uid)}">
+            <td><input type="checkbox" class="bulk1-row-chk" data-uid="${this.esc(it._uid)}" ${it._checked ? 'checked' : ''} ${it.status !== 'ready' || this._bulkRunning ? 'disabled' : ''}></td>
+            <td><span class="badge">${this.esc(it.category)}</span></td>
+            <td>${ref}</td>
+            <td>${detail}</td>
+            <td class="num">${amt}</td>
+            <td><span class="badge ${badgeCls}" title="${this.esc(it.reason)}">${badgeTxt}</span></td>
+            <td class="bulk1-state">${this.esc(it._importState)}</td>
+          </tr>`;
+      }).join('') : '<tr><td colspan="7" class="muted" style="text-align:center;">No records match selected sections.</td></tr>';
+      tbody.querySelectorAll('.bulk1-row-chk').forEach(chk => {
+        chk.onchange = () => {
+          const item = this._bulkData.items.find(x => x._uid === chk.dataset.uid);
+          if (item) item._checked = chk.checked;
+          this._updateBulkStartBtn();
+        };
+      });
+    }
+    this._updateBulkStartBtn();
+  },
+
+  _updateBulkStartBtn() {
+    const startBtn = document.getElementById('startBulk1Btn');
+    if (!startBtn || !this._bulkData) return;
+    const readyCount = this._visibleBulkItems().filter(x => x._checked && x.status === 'ready').length;
+    startBtn.disabled = this._bulkRunning || readyCount === 0;
+    startBtn.textContent = readyCount > 0 ? `Start One-by-One Import (${readyCount})` : 'Start One-by-One Import';
+  },
+
+  stopBulkImport() {
+    this._bulkStopRequested = true;
+  },
+
+  async startBulkImport() {
+    if (!this._bulkData || this._bulkRunning) return;
+    const queue = this._visibleBulkItems().filter(x => x._checked && x.status === 'ready');
+    if (!queue.length) return;
+
+    this._bulkRunning = true;
+    this._bulkStopRequested = false;
+    const period = this._bulkData.period;
+    const progWrap = document.getElementById('bulk1ProgressWrap');
+    const progLbl = document.getElementById('bulk1ProgressLabel');
+    const progPct = document.getElementById('bulk1ProgressPct');
+    const progBar = document.getElementById('bulk1ProgressBar');
+    const stopBtn = document.getElementById('stopBulk1Btn');
+    const alertBox = document.getElementById('bulk1Alert');
+    if (progWrap) progWrap.classList.remove('hidden');
+    if (stopBtn) stopBtn.classList.remove('hidden');
+    if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
+    this.renderBulkPreview();
+
+    let imported = 0;
+    let skipped = 0;
+    let failed = 0;
+
+    for (let idx = 0; idx < queue.length; idx++) {
+      if (this._bulkStopRequested) break;
+      const item = queue[idx];
+      item._importState = 'Checking & Uploading...';
+      this._patchBulkRowState(item._uid, item._importState);
+      const pct = Math.round(((idx) / queue.length) * 100);
+      if (progLbl) progLbl.textContent = `Importing ${idx + 1} of ${queue.length} (${item.category})...`;
+      if (progPct) progPct.textContent = `${pct}%`;
+      if (progBar) progBar.style.width = `${pct}%`;
+
+      try {
+        let res;
+        if (item.category === 'B2B') {
+          res = await GSTApp.api.addGstr1B2BInvoice({
+            rtn_prd: period,
+            ctin: item.ctin,
+            recipient_name: item.recipient_name || '',
+            inum: item.inum,
+            idt: item.idt,
+            pos: item.pos,
+            inv_typ: item.inv_typ,
+            rchrg: item.rchrg,
+            val: item.val,
+            items: item.items,
+            skip_if_exists: true,
+          });
+        } else if (item.category === 'HSN') {
+          res = await GSTApp.api.saveGstr1Hsn({
+            rtn_prd: period,
+            supply_kind: item.supply_kind,
+            hsn_sc: item.hsn_sc,
+            desc: item.desc,
+            user_desc: item.user_desc,
+            uqc: item.uqc,
+            rt: item.rt,
+            qty: item.qty,
+            txval: item.txval,
+            iamt: item.iamt,
+            camt: item.camt,
+            samt: item.samt,
+            csamt: item.csamt,
+            skip_if_exists: true,
+          });
+        } else {
+          res = await GSTApp.api.saveGstr1Doc({
+            rtn_prd: period,
+            doc_num: item.doc_num,
+            doc_typ: item.doc_typ,
+            from: item.from,
+            to: item.to,
+            totnum: item.totnum,
+            cancel: item.cancel,
+            skip_if_exists: true,
+          });
+        }
+
+        if (res && res.skipped) {
+          skipped++;
+          item._importState = 'Skipped (Already on Portal)';
+          item.status = 'duplicate';
+          item._checked = false;
+        } else {
+          imported++;
+          item._importState = 'Imported ✓';
+          item._checked = false;
+        }
+      } catch (err) {
+        failed++;
+        item._importState = `Error: ${err.message || 'Failed'}`;
+      }
+      this._patchBulkRowState(item._uid, item._importState);
+    }
+
+    const donePct = this._bulkStopRequested ? Math.round(((imported + skipped + failed) / queue.length) * 100) : 100;
+    if (progLbl) progLbl.textContent = this._bulkStopRequested
+      ? `Stopped (${imported} imported, ${skipped} skipped, ${failed} failed)`
+      : `Completed (${imported} imported, ${skipped} skipped, ${failed} failed)`;
+    if (progPct) progPct.textContent = `${donePct}%`;
+    if (progBar) progBar.style.width = `${donePct}%`;
+
+    this._bulkRunning = false;
+    if (stopBtn) stopBtn.classList.add('hidden');
+    this.renderBulkPreview();
+    if (alertBox) {
+      alertBox.className = failed ? 'alert err' : 'alert ok';
+      alertBox.textContent = `Bulk import finished: ${imported} imported, ${skipped} skipped (duplicate), ${failed} failed.`;
+    }
+    if (imported > 0) {
+      GSTApp.toast(`Imported ${imported} GSTR-1 record(s) one by one.`, 'ok');
+      await this.fetchReturn();
+    }
+  },
+
+  _patchBulkRowState(uid, text) {
+    const tr = document.querySelector(`tr[data-bulk-uid="${CSS.escape(uid)}"]`);
+    const cell = tr?.querySelector('.bulk1-state');
+    if (cell) cell.textContent = text;
   },
 };

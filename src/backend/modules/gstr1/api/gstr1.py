@@ -96,6 +96,25 @@ def create_gstr1_blueprint() -> Blueprint:
         svc = current_app.extensions["gstr1_service"]
         return jsonify(ok_payload(svc.save_doc_issued(body)))
 
+    @bp.post("/api/gstr1/bulk-import/preview")
+    @require_gst_auth
+    def preview_bulk_import():
+        svc = current_app.extensions["gstr1_service"]
+        if request.files and "file" in request.files:
+            up = request.files["file"]
+            period = request.form.get("rtn_prd", "")
+            file_bytes = up.read()
+            filename = up.filename or "import.csv"
+        else:
+            body = request.get_json(silent=True) or {}
+            period = str(body.get("rtn_prd") or "")
+            filename = str(body.get("filename") or "import.csv")
+            content = str(body.get("content") or "")
+            if not content:
+                raise ValueError("Upload a CSV or Excel (.xlsx) file.")
+            file_bytes = content.encode("utf-8")
+        return jsonify(ok_payload(svc.preview_bulk_import(period, file_bytes, filename)))
+
     @bp.get("/api/gstr1/pdf")
     @require_gst_auth
     def download_pdf():

@@ -154,6 +154,57 @@ class GSTR1ModuleTests(unittest.TestCase):
             for item in saved:
                 self.assertTrue(Path(item["path"]).is_file())
 
+    def test_gstr1_bulk_import_preview_and_duplicate_guard(self):
+        from src.backend.modules.gstr1.services.gstr1_bulk_import import parse_gstr1_import_file
+
+        csv_sample = (
+            '"Summary For B2B,SEZ,DE(4A,4B,6B,6C)",,,,,,,,,,,,\n'
+            'GSTIN/UIN of Recipient,Receiver Name,Invoice Number,Invoice date,Invoice Value,Place Of Supply,Reverse Charge,Applicable % of Tax Rate,Invoice Type,E-Commerce GSTIN,Rate,Taxable Value,Cess Amount\n'
+            '24AZCPR3236L1Z8,AMBIKA WOOD AND PLY,AP/130,02-Oct-2026,90470,24-Gujarat,N,,Regular B2B,,18,76669.73,0\n'
+            '24AWNPC5153D1ZV,CROWNE INTERIORS,AP/131,03-Oct-2026,4588,24-Gujarat,N,,Regular B2B,,18,3887.73,0\n'
+            'Summary For HSN(12),,,,,,,,,,\n'
+            'HSN,Description,UQC,Total Quantity,Total Value,Rate,Taxable Value,Integrated Tax Amount,Central Tax Amount,State/UT Tax Amount,Cess Amount\n'
+            '44111400,MDF,MTR-METERS,398.78,200337.67,18,169777.71,0,15279.98,15279.98,0\n'
+            'Summary of documents issued during the tax period(13),,,,\n'
+            'Nature of Document,Sr. No. From,Sr. No. To,Total Number,Cancelled\n'
+            'Invoices for outward supply,AP/130,AP/151,22,0\n'
+        ).encode("utf-8")
+
+        parsed = parse_gstr1_import_file(csv_sample, "oct.csv", supplier_gstin="24AATFH7426G1Z4")
+        self.assertEqual(len(parsed["b2b"]), 2)
+        self.assertEqual(parsed["b2b"][0]["idt"], "02-10-2026")
+        self.assertEqual(parsed["b2b"][0]["pos"], "24")
+        self.assertEqual(parsed["hsn"][0]["uqc"], "MTR")
+        self.assertEqual(parsed["doc"][0]["totnum"], 22)
+        self.assertEqual(parsed["doc"][0]["cancel"], 0)
+
+        tally_sample = (
+            'Summary For B2B(4),,,,,,,,,,,,\n'
+            'GSTIN/UIN of Recipient,Receiver Name,Invoice Number,Invoice date,Invoice Value,Place Of Supply,Reverse Charge,Applicable % of Tax Rate,Invoice Type,E-Commerce GSTIN,Rate,Taxable Value,Cess Amount\n'
+            '24ACMFA1811B1Z3,,54,2026-11-04,81131,24-Gujarat,N,,Regular B2B,,18,68755.24,0\n'
+            'Summary of documents issued during the tax period (13),,,,\n'
+            'Nature of Document,Sr. No. From,Sr. No. To,Total Number,Cancelled\n'
+            'Invoices for outward supply,54,60,7,0\n'
+        ).encode("utf-8")
+        parsed_tally = parse_gstr1_import_file(tally_sample, "tally.csv", supplier_gstin="24AATFH7426G1Z4")
+        self.assertEqual(parsed_tally["b2b"][0]["idt"], "04-11-2026")
+        self.assertEqual(parsed_tally["doc"][0]["from"], "54")
+        self.assertEqual(parsed_tally["doc"][0]["to"], "60")
+
+        app = build_test_app("ok")
+        tc = app.test_client()
+        login_app(tc)
+        tc.post("/api/login", json={"username": "u", "password": "p", "captcha": "123456"})
+        r_prev = tc.post(
+            "/api/gstr1/bulk-import/preview",
+            json={"rtn_prd": "102026", "filename": "oct.csv", "content": csv_sample.decode("utf-8")},
+        )
+        self.assertEqual(r_prev.status_code, 200)
+        prev = r_prev.get_json()
+        self.assertEqual(prev["summary"]["b2b"]["ready"], 2)
+        self.assertEqual(prev["summary"]["hsn"]["ready"], 1)
+        self.assertEqual(prev["summary"]["doc"]["ready"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
