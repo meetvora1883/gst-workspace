@@ -1368,6 +1368,14 @@ GSTApp.gstr1 = {
     if (imported > 0) {
       GSTApp.toast(`Imported ${imported} GSTR-1 record(s) one by one.`, 'ok');
       await this.fetchReturn();
+    } else if (skipped > 0 && !failed) {
+      GSTApp.toast(`All ${skipped} selected record(s) already existed on GST Portal.`, 'ok');
+    }
+    if (!failed && !this._bulkStopRequested) {
+      const fileEl = document.getElementById('bulk1File');
+      if (fileEl) fileEl.value = '';
+      this._bulkData = null;
+      document.getElementById('bulkImport1Modal')?.classList.remove('open');
     }
   },
 
@@ -1833,6 +1841,14 @@ GSTApp.gstr1 = {
     if (imported > 0) {
       GSTApp.toast(`Imported ${imported} GSTR-1 record(s) one by one.`, 'ok');
       await this.fetchReturn();
+    } else if (skipped > 0 && !failed) {
+      GSTApp.toast(`All ${skipped} selected record(s) already existed on GST Portal.`, 'ok');
+    }
+    if (!failed && !this._bulkStopRequested) {
+      const fileEl = document.getElementById('bulk1File');
+      if (fileEl) fileEl.value = '';
+      this._bulkData = null;
+      document.getElementById('bulkImport1Modal')?.classList.remove('open');
     }
   },
 
