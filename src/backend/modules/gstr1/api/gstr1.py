@@ -37,6 +37,40 @@ def create_gstr1_blueprint() -> Blueprint:
         )
         return jsonify(ok_payload({"rates": rates}))
 
+    @bp.get("/api/gstr1/recipient")
+    @require_gst_auth
+    def get_recipient():
+        ctin = request.args.get("ctin", "")
+        svc = current_app.extensions["gstr1_service"]
+        return jsonify(ok_payload({"recipient": svc.fetch_recipient_detail(ctin)}))
+
+    @bp.get("/api/gstr1/recipients/suggest")
+    @require_gst_auth
+    def suggest_recipients():
+        q = request.args.get("q", "")
+        svc = current_app.extensions["gstr1_service"]
+        return jsonify(ok_payload({"items": svc.suggest_recipients(q)}))
+
+    @bp.get("/api/gstr1/invoice/check")
+    @require_gst_auth
+    def check_invoice():
+        svc = current_app.extensions["gstr1_service"]
+        res = svc.check_invoice_duplicate(
+            rtn_prd=request.args.get("rtn_prd", ""),
+            inum=request.args.get("inum", ""),
+            section=request.args.get("section", "B2B"),
+        )
+        return jsonify(ok_payload(res))
+
+    @bp.post("/api/gstr1/invoice/add")
+    @require_gst_auth
+    def add_b2b_invoice():
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            raise ValueError("JSON object body is required.")
+        svc = current_app.extensions["gstr1_service"]
+        return jsonify(ok_payload(svc.add_b2b_invoice(body)))
+
     @bp.get("/api/gstr1/pdf")
     @require_gst_auth
     def download_pdf():

@@ -629,6 +629,37 @@ GSTApp.enhanceSelects = function enhanceSelects(root = document) {
   });
   document.getElementById('bulk1DownloadBtn').addEventListener('click', () => GSTApp.gstr1.bulkDownload());
 
+  // GSTR-1 Add B2B Invoice modal (do NOT close on outside backdrop click)
+  const add1Modal = document.getElementById('add1Modal');
+  const closeAdd1 = () => { if (!document.getElementById('saveAdd1Btn').disabled) add1Modal.classList.remove('open'); };
+  document.getElementById('closeAdd1ModalBtn').addEventListener('click', closeAdd1);
+  document.getElementById('cancelAdd1ModalBtn').addEventListener('click', closeAdd1);
+  document.getElementById('add1Ctin').addEventListener('input', () => GSTApp.gstr1.onCtinInput());
+  document.getElementById('add1Ctin').addEventListener('focus', () => GSTApp.gstr1.onCtinInput());
+  document.getElementById('add1Ctin').addEventListener('blur', () => {
+    setTimeout(() => {
+      document.getElementById('add1CtinSuggest')?.classList.add('hidden');
+      GSTApp.gstr1.lookupRecipientName();
+    }, 150);
+  });
+  document.getElementById('add1Inum').addEventListener('blur', () => GSTApp.gstr1.checkDuplicateInum());
+  document.getElementById('add1Idt').addEventListener('input', e => GSTApp.gstr1.formatDateInput(e.target));
+  document.getElementById('add1IdtCalBtn').addEventListener('click', () => {
+    const pk = document.getElementById('add1IdtPicker');
+    if (pk && typeof pk.showPicker === 'function') pk.showPicker();
+    else if (pk) pk.click();
+  });
+  document.getElementById('add1IdtPicker').addEventListener('change', e => {
+    const v = e.target.value || '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
+      const [y, m, d] = v.split('-');
+      document.getElementById('add1Idt').value = `${d}-${m}-${y}`;
+    }
+  });
+  document.getElementById('add1Val').addEventListener('blur', e => GSTApp.gstr1.formatMoneyInput(e.target));
+  document.getElementById('add1RateRowBtn').addEventListener('click', () => GSTApp.gstr1.addRateRow());
+  document.getElementById('saveAdd1Btn').addEventListener('click', () => GSTApp.gstr1.saveB2BInvoice());
+
   // GSTR-7 controls + persist selected FY/Period per GSTIN + auto-fetch
   document.getElementById('fy7Select').addEventListener('change', () => {
     GSTApp.gstr7.onFyChange();

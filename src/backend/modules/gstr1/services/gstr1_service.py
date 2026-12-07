@@ -19,21 +19,37 @@ from src.backend.utils.formatters import period_labels
 from src.backend.utils.gst_errors import is_session_error_code, resolve_gst_error
 from src.backend.utils.logger import get_logger
 from src.backend.utils.security import is_access_denied
-from src.backend.utils.validators import validate_rtn_prd
+from src.backend.utils.validators import validate_gstin, validate_rtn_prd
 from src.config import RETURNS_BASE
 
 LOGGER = get_logger("gst_workspace.gstr1")
 
+GSTR1_RATE_SLABS: list[tuple[int, float]] = [
+    (1, 0),
+    (10, 0.1),
+    (25, 0.25),
+    (100, 1),
+    (150, 1.5),
+    (300, 3),
+    (500, 5),
+    (600, 6),
+    (750, 7.5),
+    (1200, 12),
+    (1800, 18),
+    (2800, 28),
+    (4000, 40),
+]
+
 
 class GSTR1Service:
-    """Fetches GSTR-1 summary, section counts, counterparty summaries, and invoice/rate details."""
+    """Fetches GSTR-1 summary, section counts, counterparty summaries, and adds B2B invoices."""
 
-    def __init__(self, client: GSTClient, session_service: SessionService) -> None:
+    def __init__(self, client: GSTClient, session_service: SessionService, database: Any = None) -> None:
         self.client = client
         self.session_service = session_service
+        self.database = database
 
-    def _get_json(self, url: str, referer: str) -> dict[str, Any]:
-        resp = self.client.get(url, headers=self.client.auth_headers(referer))
+    def _handle_json_resp(self, resp: Any) -> dict[str, Any]:
         if is_access_denied(resp):
             self.session_service.invalidate()
             raise PermissionError("Your GST Portal session has expired. Please sign in again.")
@@ -50,6 +66,13 @@ class GSTR1Service:
                 self.session_service.invalidate()
                 raise PermissionError(resolve_gst_error(code, err.get("message")))
         return payload if isinstance(payload, dict) else {"status": 0}
+
+    def _get_json(self, url: str, referer: str) -> dict[str, Any]:
+        return self._handle_json_resp(self.client.get(url, headers=self.client.auth_headers(referer)))
+
+    def _post_json(self, url: str, body: dict[str, Any], referer: str) -> dict[str, Any]:
+        headers = {**self.client.auth_headers(referer), "Content-Type": "application/json;charset=UTF-8"}
+        return self._handle_json_resp(self.client.post(url, json=body, headers=headers))
 
     def _fetch_counterparty_section(
         self, period: str, sec_name: str, referer: str
@@ -237,7 +260,153 @@ class GSTR1Service:
         }
         with self.client.lock:
             self.session_service.last_gstr1_bundle = bundle
+        if self.database is not None and bundle.get("gstin"):
+            for sup in suppliers:
+                self.database.upsert_gstr1_recipient(bundle["gstin"], sup.get("ctin", ""), sup.get("trdnm", ""))
         return bundle
+
+    def fetch_recipient_detail(self, ctin: str) -> dict[str, Any]:
+        ctin_clean = validate_gstin(ctin)
+        referer = f"{RETURNS_BASE}/returns/auth/gstr1"
+        res = self._get_json(f"{RETURNS_BASE}/returns/auth/api/gstr1/userdetails?ctin={quote(ctin_clean)}", referer)
+        if res.get("status") == 1 and isinstance(res.get("data"), dict):
+            data = res["data"]
+            if self.database is not None:
+                sup_gstin = str((self.session_service.ustatus or {}).get("gstin") or "")
+                nm = str(data.get("regName") or "")
+                if sup_gstin and nm:
+                    self.database.upsert_gstr1_recipient(sup_gstin, ctin_clean, nm)
+            return data
+        err = res.get("error") or {}
+        raise ValueError(err.get("message") or "Recipient GSTIN details not found on GST Portal.")
+
+    def suggest_recipients(self, query: str = "") -> list[dict[str, str]]:
+        if self.database is None:
+            return []
+        with self.client.lock:
+            gstin = str((self.session_service.ustatus or {}).get("gstin") or "")
+        return self.database.suggest_gstr1_recipients(gstin, query=query)
+
+    def check_invoice_duplicate(self, rtn_prd: str, inum: str, section: str = "B2B") -> dict[str, Any]:
+        period = validate_rtn_prd(rtn_prd)
+        inv_no = str(inum or "").strip()
+        if not inv_no:
+            raise ValueError("Invoice number is required.")
+        fy_year = period[2:]
+        referer = f"{RETURNS_BASE}/returns/auth/gstr1"
+        url = (
+            f"{RETURNS_BASE}/returns/auth/api/gstr1/invoice/check"
+            f"?check=1&inum={quote(f'{inv_no}_{fy_year}')}&rtn_prd={period}&sec_name={quote(section)}&uploaded_by=SU"
+        )
+        res = self._get_json(url, referer)
+        if res.get("status") != 1:
+            err = res.get("error") or {}
+            return {"available": False, "message": err.get("detailMessage") or err.get("message") or "Duplicate or invalid invoice number."}
+        return {"available": str(res.get("data")) == "1", "data": res.get("data")}
+
+    def add_b2b_invoice(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Add a GSTR-1 B2B invoice via GET invoice/check + POST /returns/auth/api/gstr1/invoice/add."""
+        period = validate_rtn_prd(payload.get("rtn_prd"))
+        ctin = validate_gstin(payload.get("ctin"))
+        inum = str(payload.get("inum") or "").strip()
+        idt = str(payload.get("idt") or "").strip().replace("/", "-")
+        pos = str(payload.get("pos") or ctin[:2]).strip().zfill(2)
+        rchrg = "Y" if str(payload.get("rchrg") or "N").strip().upper() == "Y" else "N"
+        inv_typ = str(payload.get("inv_typ") or "R").strip().upper()
+        if not inum:
+            raise ValueError("Invoice number is required.")
+        if not idt:
+            raise ValueError("Invoice date (DD-MM-YYYY) is required.")
+
+        items_in = payload.get("items") or []
+        if not isinstance(items_in, list) or not items_in:
+            raise ValueError("At least one tax rate line item is required.")
+
+        rate_map: dict[float, dict[str, float]] = {}
+        total_taxable = 0.0
+        total_tax = 0.0
+        for row in items_in:
+            if not isinstance(row, dict):
+                continue
+            rt = float(row.get("rt") or 0.0)
+            txval = round(float(row.get("txval") or 0.0), 2)
+            iamt = round(float(row.get("iamt") or 0.0), 2)
+            camt = round(float(row.get("camt") or 0.0), 2)
+            samt = round(float(row.get("samt") or 0.0), 2)
+            csamt = round(float(row.get("csamt") or 0.0), 2)
+            if txval <= 0 and iamt <= 0 and camt <= 0 and samt <= 0:
+                continue
+            rate_map[rt] = {"txval": txval, "iamt": iamt, "camt": camt, "samt": samt, "csamt": csamt}
+            total_taxable += txval
+            total_tax += iamt + camt + samt + csamt
+
+        if not rate_map:
+            raise ValueError("Enter a taxable value greater than 0 for at least one rate.")
+
+        inv_val = round(float(payload.get("val") or (total_taxable + total_tax)), 2)
+
+        with self.client.lock:
+            if not self.session_service.logged_in:
+                raise PermissionError("Not logged in to GST portal.")
+            gstin = str((self.session_service.ustatus or {}).get("gstin") or "")
+
+        # Optional duplicate check (matches portal workflow)
+        dup = self.check_invoice_duplicate(period, inum, "B2B")
+        if not dup.get("available"):
+            raise ValueError(dup.get("message") or f"Invoice {inum} already exists for {period}.")
+
+        itms_payload: list[dict[str, Any]] = []
+        for num, rt in GSTR1_RATE_SLABS:
+            matched = rate_map.get(float(rt))
+            if matched:
+                det: dict[str, Any] = {
+                    "rt": rt,
+                    "txval": f"{matched['txval']:.2f}",
+                    "csamt": f"{matched['csamt']:.2f}" if matched["csamt"] > 0 else None,
+                }
+                if matched["iamt"] > 0:
+                    det["iamt"] = f"{matched['iamt']:.2f}"
+                if matched["camt"] > 0 or matched["samt"] > 0:
+                    det["camt"] = f"{matched['camt']:.2f}"
+                    det["samt"] = f"{matched['samt']:.2f}"
+                itms_payload.append({"num": num, "itm_det": det})
+            else:
+                itms_payload.append({"num": num, "itm_det": {"rt": rt}})
+
+        referer = f"{RETURNS_BASE}/returns/auth/gstr1"
+        add_body = {
+            "gstin": gstin,
+            "fp": period,
+            "b2b": [
+                {
+                    "ctin": ctin,
+                    "inv": [
+                        {
+                            "inum": inum,
+                            "idt": idt,
+                            "pos": pos,
+                            "rchrg": rchrg,
+                            "inv_typ": inv_typ,
+                            "itms": itms_payload,
+                            "updby": "S",
+                            "val": f"{inv_val:.2f}",
+                            "etin": None,
+                            "diff_percent": None,
+                        }
+                    ],
+                }
+            ],
+        }
+        res = self._post_json(f"{RETURNS_BASE}/returns/auth/api/gstr1/invoice/add", add_body, referer)
+        if res.get("status") != 1:
+            err = res.get("error") or {}
+            raise ValueError(err.get("detailMessage") or err.get("message") or "Failed to add GSTR-1 B2B invoice.")
+
+        with self.client.lock:
+            self.session_service.last_gstr1_bundle = None
+        if self.database is not None and gstin:
+            self.database.upsert_gstr1_recipient(gstin, ctin, str(payload.get("recipient_name") or ""))
+        return {"saved": True, "rtn_prd": period, "ctin": ctin, "inum": inum, "portal_response": res.get("data")}
 
     def fetch_invoice_rates(
         self, rtn_prd: str, ctin: str, inum: str, section: str = "B2B"

@@ -737,6 +737,95 @@
     </div>
   </div>
 
+  <!-- ADD GSTR-1 B2B INVOICE MODAL -->
+  <div id="add1Modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="add1ModalTitle">
+    <div class="modal modal-wide">
+      <div class="card-head" style="flex-wrap:nowrap; align-items:flex-start;">
+        <div>
+          <h2 id="add1ModalTitle">GSTR-1 — Add B2B Invoice (Table 4A)</h2>
+          <div class="muted">Create and upload B2B outward supply invoice directly to GST Portal</div>
+        </div>
+        <button id="closeAdd1ModalBtn" class="btn sec modal-close" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="form-grid">
+        <div class="gstr7-suggest-wrap">
+          <label for="add1Ctin">Recipient GSTIN *</label>
+          <input id="add1Ctin" type="text" maxlength="15" autocomplete="off" placeholder="15-character GSTIN">
+          <div id="add1CtinSuggest" class="gstr7-suggest-menu hidden"></div>
+        </div>
+        <div>
+          <label for="add1Name">Receiver Name (Auto-Lookup)</label>
+          <input id="add1Name" type="text" readonly style="opacity:0.8; cursor:not-allowed;" placeholder="Auto-filled from GST Portal">
+        </div>
+        <div>
+          <label for="add1Inum">Invoice No. *</label>
+          <input id="add1Inum" type="text" placeholder="e.g. 54 or INV/26-27/01">
+        </div>
+        <div>
+          <label for="add1Idt">Invoice Date (DD-MM-YYYY) *</label>
+          <div class="gstr7-date-wrap">
+            <input id="add1Idt" type="text" maxlength="10" inputmode="numeric" autocomplete="off" placeholder="DD-MM-YYYY">
+            <input id="add1IdtPicker" type="date" class="gstr7-date-picker-hidden" tabindex="-1" aria-hidden="true">
+            <button id="add1IdtCalBtn" class="gstr7-cal-btn" type="button" title="Pick Date" aria-label="Open Calendar">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label for="add1Pos">Place of Supply (State Code) *</label>
+          <input id="add1Pos" type="text" maxlength="2" inputmode="numeric" placeholder="e.g. 24">
+        </div>
+        <div>
+          <label for="add1InvTyp">Invoice Type</label>
+          <select id="add1InvTyp">
+            <option value="R">Regular B2B (R)</option>
+            <option value="SEWP">SEZ with payment (SEWP)</option>
+            <option value="SEWOP">SEZ without payment (SEWOP)</option>
+            <option value="DE">Deemed Export (DE)</option>
+          </select>
+        </div>
+        <div>
+          <label for="add1Rchrg">Reverse Charge</label>
+          <select id="add1Rchrg">
+            <option value="N">No (N)</option>
+            <option value="Y">Yes (Y)</option>
+          </select>
+        </div>
+        <div>
+          <label for="add1Val">Total Invoice Value (₹) *</label>
+          <input id="add1Val" type="text" inputmode="decimal" value="0.00" placeholder="0.00">
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <div class="card-head" style="margin-bottom:8px;">
+          <strong>Rate-Wise Item Details</strong>
+          <button id="add1RateRowBtn" class="btn sec" type="button" style="padding:4px 10px; font-size:12px;">+ Add Rate Row</button>
+        </div>
+        <div class="gstr2b-table-scroll" style="max-height:220px;">
+          <table class="gstr2b-data-table">
+            <thead>
+              <tr>
+                <th>Tax Rate (%)</th>
+                <th class="num">Taxable Value (₹)</th>
+                <th class="num">IGST (₹)</th>
+                <th class="num">CGST (₹)</th>
+                <th class="num">SGST (₹)</th>
+                <th class="num">Cess (₹)</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="add1ItemsBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="add1Alert" class="alert"></div>
+      <div class="actions modal-actions">
+        <button id="cancelAdd1ModalBtn" class="btn sec" type="button">Cancel</button>
+        <button id="saveAdd1Btn" class="btn" type="button">Save B2B Invoice</button>
+      </div>
+    </div>
+  </div>
+
   <!-- BULK DOWNLOAD GSTR-1 MODAL -->
   <div id="bulk1Modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="bulk1ModalTitle">
     <div class="modal modal-wide">

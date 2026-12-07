@@ -72,6 +72,33 @@ class GSTR1ModuleTests(unittest.TestCase):
         self.assertEqual(r_rate.status_code, 200)
         self.assertEqual(r_rate.get_json()["rates"][0]["rt"], 18.0)
 
+        r_rec = tc.get("/api/gstr1/recipient?ctin=24ACMFA1811B1Z3")
+        self.assertEqual(r_rec.status_code, 200)
+        self.assertEqual(r_rec.get_json()["recipient"]["regName"], "AMBIKA PLY ZONE")
+
+        r_sug = tc.get("/api/gstr1/recipients/suggest?q=24ACMFA")
+        self.assertEqual(r_sug.status_code, 200)
+        self.assertEqual(r_sug.get_json()["items"][0]["ctin"], "24ACMFA1811B1Z3")
+
+        r_chk = tc.get("/api/gstr1/invoice/check?rtn_prd=112026&inum=54")
+        self.assertEqual(r_chk.status_code, 200)
+        self.assertTrue(r_chk.get_json()["available"])
+
+        r_add = tc.post("/api/gstr1/invoice/add", json={
+            "rtn_prd": "112026",
+            "ctin": "24ACMFA1811B1Z3",
+            "recipient_name": "AMBIKA PLY ZONE",
+            "inum": "54",
+            "idt": "04-11-2026",
+            "pos": "24",
+            "inv_typ": "R",
+            "rchrg": "N",
+            "val": 81131.18,
+            "items": [{"rt": 18, "txval": 68755.24, "camt": 6187.97, "samt": 6187.97, "iamt": 0, "csamt": 0}],
+        })
+        self.assertEqual(r_add.status_code, 200)
+        self.assertTrue(r_add.get_json()["saved"])
+
         r_pdf = tc.get("/api/gstr1/pdf?rtn_prd=102026")
         self.assertEqual(r_pdf.status_code, 200)
         self.assertTrue(r_pdf.data.startswith(b"%PDF"))

@@ -14,6 +14,7 @@ GSTApp.gstr1 = {
   filterSection: 'ALL',
   filterQuery: '',
   rateCache: {},
+  lastRecipientGstin: '',
 
   populateDropdown(dd) {
     const ddData = dd?.data || {};
@@ -171,6 +172,7 @@ GSTApp.gstr1 = {
     this.supPage = 1;
     this.docPage = 1;
     this.rateCache = {};
+    this.lastRecipientGstin = '';
     const wrap = document.getElementById('gstr1SheetWrap');
     const empty = document.getElementById('gstr1Empty');
     const alertBox = document.getElementById('gstr1Alert');
@@ -420,6 +422,8 @@ GSTApp.gstr1 = {
       docBtn.textContent = `Document details (${filteredInv.length}${hasFilter ? ` / ${invs.length}` : ''})`;
     }
 
+    const isFiledLocked = ((this.currentBundle.bifurcation || {}).filing_status === 'FIL');
+
     if (this.allSubTab === 'suppliers') {
       const totalPages = Math.max(1, Math.ceil(filteredSup.length / this.pageSize));
       this.supPage = Math.min(this.supPage, totalPages);
@@ -453,10 +457,15 @@ GSTApp.gstr1 = {
             </tbody>
           </table>
         </div>
-        <div class="gstr2b-pagination">
-          <button class="gstr2b-page-btn" id="g1SupPrev" type="button" ${this.supPage <= 1 ? 'disabled' : ''}>Prev</button>
-          <span class="muted">Page ${this.supPage} of ${totalPages} (${filteredSup.length} recipients)</span>
-          <button class="gstr2b-page-btn" id="g1SupNext" type="button" ${this.supPage >= totalPages ? 'disabled' : ''}>Next</button>
+        <div class="gstr7-bottom-bar">
+          <div class="gstr2b-pagination" style="border-top:0; padding:0;">
+            <button class="gstr2b-page-btn" id="g1SupPrev" type="button" ${this.supPage <= 1 ? 'disabled' : ''}>Prev</button>
+            <span class="muted">Page ${this.supPage} of ${totalPages} (${filteredSup.length} recipients)</span>
+            <button class="gstr2b-page-btn" id="g1SupNext" type="button" ${this.supPage >= totalPages ? 'disabled' : ''}>Next</button>
+          </div>
+          <div class="actions no-top">
+            <button class="btn" id="g1BottomAddBtn" type="button" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : ''}>${isFiledLocked ? '🔒 Add B2B Invoice (Filed)' : '+ ADD B2B INVOICE'}</button>
+          </div>
         </div>`;
     } else {
       const totalPages = Math.max(1, Math.ceil(filteredInv.length / this.pageSize));
@@ -510,10 +519,15 @@ GSTApp.gstr1 = {
             </tbody>
           </table>
         </div>
-        <div class="gstr2b-pagination">
-          <button class="gstr2b-page-btn" id="g1DocPrev" type="button" ${this.docPage <= 1 ? 'disabled' : ''}>Prev</button>
-          <span class="muted">Page ${this.docPage} of ${totalPages} (${filteredInv.length} documents)</span>
-          <button class="gstr2b-page-btn" id="g1DocNext" type="button" ${this.docPage >= totalPages ? 'disabled' : ''}>Next</button>
+        <div class="gstr7-bottom-bar">
+          <div class="gstr2b-pagination" style="border-top:0; padding:0;">
+            <button class="gstr2b-page-btn" id="g1DocPrev" type="button" ${this.docPage <= 1 ? 'disabled' : ''}>Prev</button>
+            <span class="muted">Page ${this.docPage} of ${totalPages} (${filteredInv.length} documents)</span>
+            <button class="gstr2b-page-btn" id="g1DocNext" type="button" ${this.docPage >= totalPages ? 'disabled' : ''}>Next</button>
+          </div>
+          <div class="actions no-top">
+            <button class="btn" id="g1BottomAddBtn" type="button" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : ''}>${isFiledLocked ? '🔒 Add B2B Invoice (Filed)' : '+ ADD B2B INVOICE'}</button>
+          </div>
         </div>`;
     }
     this._bindTableEvents();
@@ -621,6 +635,239 @@ GSTApp.gstr1 = {
     if (dp) dp.onclick = () => { if (this.docPage > 1) { this.docPage--; this._renderAllTable(); } };
     const dn = document.getElementById('g1DocNext');
     if (dn) dn.onclick = () => { this.docPage++; this._renderAllTable(); };
+    const bottomAdd = document.getElementById('g1BottomAddBtn');
+    if (bottomAdd) {
+      bottomAdd.onclick = () => this.openAddModal(this.selectedCounterparty || '');
+    }
+  },
+
+  openAddModal(ctin = '') {
+    const modal = document.getElementById('add1Modal');
+    if (!modal) return;
+    const initCtin = (ctin || this.lastRecipientGstin || '').trim().toUpperCase();
+    document.getElementById('add1Ctin').value = initCtin;
+    document.getElementById('add1Name').value = '';
+    document.getElementById('add1CtinSuggest')?.classList.add('hidden');
+    document.getElementById('add1Inum').value = '';
+    document.getElementById('add1Idt').value = '';
+    document.getElementById('add1IdtPicker').value = '';
+    document.getElementById('add1Pos').value = initCtin.length >= 2 ? initCtin.slice(0, 2) : (this.currentBundle?.gstin?.slice(0, 2) || '24');
+    document.getElementById('add1InvTyp').value = 'R';
+    document.getElementById('add1Rchrg').value = 'N';
+    document.getElementById('add1Val').value = '0.00';
+    const tbody = document.getElementById('add1ItemsBody');
+    if (tbody) tbody.innerHTML = '';
+    this.addRateRow(18);
+    const alertBox = document.getElementById('add1Alert');
+    if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
+    modal.classList.add('open');
+    if (initCtin.length === 15) this.lookupRecipientName();
+  },
+
+  addRateRow(defaultRt = 18) {
+    const tbody = document.getElementById('add1ItemsBody');
+    if (!tbody) return;
+    const rates = [0, 0.1, 0.25, 1, 1.5, 3, 5, 6, 7.5, 12, 18, 28, 40];
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>
+        <select class="g1-rt-sel">
+          ${rates.map(r => `<option value="${r}" ${r === defaultRt ? 'selected' : ''}>${r}%</option>`).join('')}
+        </select>
+      </td>
+      <td><input type="text" inputmode="decimal" class="g1-txval" value="0.00" style="min-width:105px; text-align:right;"></td>
+      <td><input type="text" inputmode="decimal" class="g1-igst" value="0.00" style="min-width:90px; text-align:right;"></td>
+      <td><input type="text" inputmode="decimal" class="g1-cgst" value="0.00" style="min-width:90px; text-align:right;"></td>
+      <td><input type="text" inputmode="decimal" class="g1-sgst" value="0.00" style="min-width:90px; text-align:right;"></td>
+      <td><input type="text" inputmode="decimal" class="g1-cess" value="0.00" style="min-width:80px; text-align:right;"></td>
+      <td><button type="button" class="gstr7-act-btn danger g1-rm-row" title="Remove row">&times;</button></td>`;
+    tbody.appendChild(tr);
+
+    const rtSel = tr.querySelector('.g1-rt-sel');
+    const txEl = tr.querySelector('.g1-txval');
+    const igEl = tr.querySelector('.g1-igst');
+    const cgEl = tr.querySelector('.g1-cgst');
+    const sgEl = tr.querySelector('.g1-sgst');
+    const csEl = tr.querySelector('.g1-cess');
+
+    const autoTax = () => {
+      const rt = parseFloat(rtSel.value || 0);
+      const tx = parseFloat(txEl.value || 0) || 0;
+      const mySt = (this.currentBundle?.gstin || GSTApp.state.ustatus?.gstin || '').slice(0, 2);
+      const pos = (document.getElementById('add1Pos')?.value || '').trim().padStart(2, '0');
+      const totalTax = (tx * rt) / 100;
+      if (mySt && pos && mySt !== pos) {
+        igEl.value = totalTax.toFixed(2);
+        cgEl.value = '0.00';
+        sgEl.value = '0.00';
+      } else {
+        const half = (totalTax / 2).toFixed(2);
+        igEl.value = '0.00';
+        cgEl.value = half;
+        sgEl.value = half;
+      }
+      this.recalcInvoiceTotal();
+    };
+
+    rtSel.onchange = autoTax;
+    txEl.oninput = autoTax;
+    cgEl.oninput = () => { sgEl.value = cgEl.value; this.recalcInvoiceTotal(); };
+    sgEl.oninput = () => { cgEl.value = sgEl.value; this.recalcInvoiceTotal(); };
+    igEl.oninput = () => this.recalcInvoiceTotal();
+    csEl.oninput = () => this.recalcInvoiceTotal();
+    [txEl, igEl, cgEl, sgEl, csEl].forEach(el => {
+      el.onblur = () => { this.formatMoneyInput(el); this.recalcInvoiceTotal(); };
+    });
+    tr.querySelector('.g1-rm-row').onclick = () => {
+      if (tbody.querySelectorAll('tr').length > 1) {
+        tr.remove();
+        this.recalcInvoiceTotal();
+      }
+    };
+  },
+
+  recalcInvoiceTotal() {
+    const tbody = document.getElementById('add1ItemsBody');
+    if (!tbody) return;
+    let sum = 0;
+    tbody.querySelectorAll('tr').forEach(tr => {
+      sum += (parseFloat(tr.querySelector('.g1-txval')?.value || 0) || 0)
+        + (parseFloat(tr.querySelector('.g1-igst')?.value || 0) || 0)
+        + (parseFloat(tr.querySelector('.g1-cgst')?.value || 0) || 0)
+        + (parseFloat(tr.querySelector('.g1-sgst')?.value || 0) || 0)
+        + (parseFloat(tr.querySelector('.g1-cess')?.value || 0) || 0);
+    });
+    const valEl = document.getElementById('add1Val');
+    if (valEl) valEl.value = sum.toFixed(2);
+  },
+
+  formatDateInput(el) {
+    const digits = (el.value || '').replace(/\D/g, '').slice(0, 8);
+    let out = digits;
+    if (digits.length >= 2 && digits.length <= 4) out = digits.slice(0, 2) + '-' + digits.slice(2);
+    else if (digits.length > 4) out = digits.slice(0, 2) + '-' + digits.slice(2, 4) + '-' + digits.slice(4);
+    el.value = out;
+  },
+
+  formatMoneyInput(el) {
+    const raw = String(el.value || '').replace(/[^0-9.]/g, '');
+    const num = parseFloat(raw);
+    el.value = (!isNaN(num) && isFinite(num)) ? num.toFixed(2) : '0.00';
+  },
+
+  async onCtinInput() {
+    const inp = document.getElementById('add1Ctin');
+    const menu = document.getElementById('add1CtinSuggest');
+    if (!inp || !menu) return;
+    inp.value = (inp.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15);
+    if (inp.value.length >= 2) {
+      const posEl = document.getElementById('add1Pos');
+      if (posEl && /^\d{2}$/.test(inp.value.slice(0, 2))) posEl.value = inp.value.slice(0, 2);
+    }
+    try {
+      const res = await GSTApp.api.suggestGstr1Recipients(inp.value);
+      const items = res.items || [];
+      if (!items.length) {
+        menu.classList.add('hidden');
+        menu.innerHTML = '';
+        return;
+      }
+      menu.innerHTML = items.map(it => `
+        <button type="button" class="gstr7-suggest-item" data-g1-suggest-ctin="${this.esc(it.ctin)}">
+          <span class="gstr7-suggest-gstin">${this.esc(it.ctin)}</span>
+          <span class="gstr7-suggest-name">${this.esc(it.name || 'Saved Recipient')}</span>
+        </button>`).join('');
+      menu.classList.remove('hidden');
+      menu.querySelectorAll('[data-g1-suggest-ctin]').forEach(btn => {
+        btn.onmousedown = e => {
+          e.preventDefault();
+          inp.value = btn.dataset.g1SuggestCtin;
+          document.getElementById('add1Name').value = '';
+          const posEl = document.getElementById('add1Pos');
+          if (posEl && /^\d{2}$/.test(inp.value.slice(0, 2))) posEl.value = inp.value.slice(0, 2);
+          menu.classList.add('hidden');
+          this.lookupRecipientName();
+        };
+      });
+    } catch (_e) {
+      menu.classList.add('hidden');
+    }
+  },
+
+  async lookupRecipientName() {
+    const ctin = (document.getElementById('add1Ctin')?.value || '').trim().toUpperCase();
+    if (ctin.length !== 15) return;
+    try {
+      const res = await GSTApp.api.getGstr1Recipient(ctin);
+      const r = res.recipient || {};
+      const name = r.regName || '';
+      const ut = r.userType ? ` (${r.userType === 'CO' ? 'Composition' : r.userType})` : '';
+      if (name) document.getElementById('add1Name').value = `${name}${ut}`;
+    } catch (_e) { /* non-fatal */ }
+  },
+
+  async checkDuplicateInum() {
+    const period = document.getElementById('period1Select')?.value || '';
+    const inum = (document.getElementById('add1Inum')?.value || '').trim();
+    const alertBox = document.getElementById('add1Alert');
+    if (!period || !inum || !alertBox) return;
+    try {
+      const res = await GSTApp.api.checkGstr1Invoice(period, inum, 'B2B');
+      if (!res.available) {
+        alertBox.className = 'alert err';
+        alertBox.textContent = res.message || `Invoice ${inum} already exists for ${period}.`;
+      } else if (alertBox.classList.contains('err')) {
+        alertBox.className = 'alert';
+        alertBox.textContent = '';
+      }
+    } catch (_e) { /* non-fatal */ }
+  },
+
+  async saveB2BInvoice() {
+    const period = document.getElementById('period1Select')?.value || '';
+    const alertBox = document.getElementById('add1Alert');
+    const btn = document.getElementById('saveAdd1Btn');
+    const items = [];
+    document.querySelectorAll('#add1ItemsBody tr').forEach(tr => {
+      const txval = parseFloat(tr.querySelector('.g1-txval')?.value || 0) || 0;
+      if (txval > 0) {
+        items.push({
+          rt: parseFloat(tr.querySelector('.g1-rt-sel')?.value || 0),
+          txval,
+          iamt: parseFloat(tr.querySelector('.g1-igst')?.value || 0) || 0,
+          camt: parseFloat(tr.querySelector('.g1-cgst')?.value || 0) || 0,
+          samt: parseFloat(tr.querySelector('.g1-sgst')?.value || 0) || 0,
+          csamt: parseFloat(tr.querySelector('.g1-cess')?.value || 0) || 0,
+        });
+      }
+    });
+    const ctin = (document.getElementById('add1Ctin')?.value || '').trim().toUpperCase();
+    const recNameRaw = (document.getElementById('add1Name')?.value || '').replace(/\s*\([^)]+\)\s*$/, '').trim();
+    const payload = {
+      rtn_prd: period,
+      ctin,
+      recipient_name: recNameRaw,
+      inum: (document.getElementById('add1Inum')?.value || '').trim(),
+      idt: (document.getElementById('add1Idt')?.value || '').trim(),
+      pos: (document.getElementById('add1Pos')?.value || '').trim(),
+      inv_typ: document.getElementById('add1InvTyp')?.value || 'R',
+      rchrg: document.getElementById('add1Rchrg')?.value || 'N',
+      val: document.getElementById('add1Val')?.value || 0,
+      items,
+    };
+    if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
+    if (btn) btn.disabled = true;
+    try {
+      await GSTApp.api.addGstr1B2BInvoice(payload);
+      if (ctin) this.lastRecipientGstin = ctin;
+      GSTApp.toast('GSTR-1 B2B invoice uploaded to GST Portal.', 'ok');
+      document.getElementById('add1Modal').classList.remove('open');
+      await this.fetchReturn();
+    } catch (err) {
+      if (alertBox) { alertBox.className = 'alert err'; alertBox.textContent = err.message || 'Failed to add GSTR-1 invoice.'; }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
   },
 
   downloadPdf() {

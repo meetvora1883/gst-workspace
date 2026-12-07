@@ -226,6 +226,27 @@ GSTApp.api = {
     return this.json('/api/gstr1/inv-rate?' + qs.toString());
   },
 
+  getGstr1Recipient(ctin) {
+    return this.json('/api/gstr1/recipient?ctin=' + encodeURIComponent(ctin));
+  },
+
+  suggestGstr1Recipients(q = '') {
+    return this.json('/api/gstr1/recipients/suggest?q=' + encodeURIComponent(q));
+  },
+
+  checkGstr1Invoice(rtnPrd, inum, section = 'B2B') {
+    const qs = new URLSearchParams({ rtn_prd: rtnPrd, inum, section });
+    return this.json('/api/gstr1/invoice/check?' + qs.toString());
+  },
+
+  addGstr1B2BInvoice(payload) {
+    return this.json('/api/gstr1/invoice/add', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  },
+
   bulkGstr1Range(fromPrd, toPrd) {
     return this.json('/api/gstr1/bulk-range', {
       method: 'POST',

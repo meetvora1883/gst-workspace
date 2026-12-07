@@ -71,7 +71,7 @@ def create_app(
     pdf_service = PDFService()
     gstr2b_service = GSTR2BService(client, session_service)
     gstr2b_export_service = GSTR2BExportService()
-    gstr1_service = GSTR1Service(client, session_service)
+    gstr1_service = GSTR1Service(client, session_service, database)
     gstr1_export_service = GSTR1ExportService()
     gstr7_service = GSTR7Service(client, session_service, database)
     gstr7_export_service = GSTR7ExportService()

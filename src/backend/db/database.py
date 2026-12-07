@@ -111,6 +111,17 @@ class Database:
                 )
                 """
             )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS gstr1_recipients (
+                    supplier_gstin TEXT NOT NULL,
+                    recipient_gstin TEXT NOT NULL,
+                    recipient_name TEXT NOT NULL DEFAULT '',
+                    updated_at TEXT NOT NULL,
+                    PRIMARY KEY (supplier_gstin, recipient_gstin)
+                )
+                """
+            )
 
     def upsert_gstr7_deductee(self, deductor_gstin: str, deductee_gstin: str, deductee_name: str) -> None:
         dg = str(deductor_gstin or "").strip().upper()
@@ -149,6 +160,44 @@ class Database:
                 (dg, q, q, int(limit)),
             ).fetchall()
         return [{"gstin_ded": r["deductee_gstin"], "name": r["deductee_name"]} for r in rows]
+
+    def upsert_gstr1_recipient(self, supplier_gstin: str, recipient_gstin: str, recipient_name: str) -> None:
+        sg = str(supplier_gstin or "").strip().upper()
+        rg = str(recipient_gstin or "").strip().upper()
+        nm = str(recipient_name or "").strip()
+        if len(sg) != 15 or len(rg) != 15:
+            return
+        with self.transaction() as conn:
+            conn.execute(
+                """
+                INSERT INTO gstr1_recipients (supplier_gstin, recipient_gstin, recipient_name, updated_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(supplier_gstin, recipient_gstin)
+                DO UPDATE SET
+                    recipient_name = CASE WHEN excluded.recipient_name != '' THEN excluded.recipient_name ELSE gstr1_recipients.recipient_name END,
+                    updated_at = excluded.updated_at
+                """,
+                (sg, rg, nm, utc_now_iso()),
+            )
+
+    def suggest_gstr1_recipients(self, supplier_gstin: str, query: str = "", limit: int = 12) -> list[dict[str, str]]:
+        sg = str(supplier_gstin or "").strip().upper()
+        if not sg:
+            return []
+        q = f"%{str(query or '').strip().upper()}%"
+        with self.transaction() as conn:
+            rows = conn.execute(
+                """
+                SELECT recipient_gstin, recipient_name
+                FROM gstr1_recipients
+                WHERE supplier_gstin = ?
+                  AND (UPPER(recipient_gstin) LIKE ? OR UPPER(recipient_name) LIKE ?)
+                ORDER BY updated_at DESC
+                LIMIT ?
+                """,
+                (sg, q, q, int(limit)),
+            ).fetchall()
+        return [{"ctin": r["recipient_gstin"], "name": r["recipient_name"]} for r in rows]
 
     @staticmethod
     def _apply_migration_v1(conn: sqlite3.Connection) -> None:
