@@ -657,6 +657,10 @@ GSTApp.enhanceSelects = function enhanceSelects(root = document) {
     }
   });
   document.getElementById('add1Val').addEventListener('blur', e => GSTApp.gstr1.formatMoneyInput(e.target));
+  document.getElementById('add1Pos').addEventListener('input', () => GSTApp.gstr1.syncInvoiceRules());
+  ['add1ChkDe', 'add1ChkSewp', 'add1ChkSewop', 'add1ChkRchrg', 'add1ChkCbw'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', e => GSTApp.gstr1.onFlagChange(id, e.target.checked));
+  });
   document.getElementById('add1RateRowBtn').addEventListener('click', () => GSTApp.gstr1.addRateRow());
   document.getElementById('saveAdd1Btn').addEventListener('click', () => GSTApp.gstr1.saveB2BInvoice());
 

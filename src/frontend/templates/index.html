@@ -776,25 +776,30 @@
           <input id="add1Pos" type="text" maxlength="2" inputmode="numeric" placeholder="e.g. 24">
         </div>
         <div>
-          <label for="add1InvTyp">Invoice Type</label>
-          <select id="add1InvTyp">
-            <option value="R">Regular B2B (R)</option>
-            <option value="SEWP">SEZ with payment (SEWP)</option>
-            <option value="SEWOP">SEZ without payment (SEWOP)</option>
-            <option value="DE">Deemed Export (DE)</option>
-          </select>
-        </div>
-        <div>
-          <label for="add1Rchrg">Reverse Charge</label>
-          <select id="add1Rchrg">
-            <option value="N">No (N)</option>
-            <option value="Y">Yes (Y)</option>
-          </select>
+          <label for="add1SupplyTyp">Supply Type (Auto-Filled)</label>
+          <input id="add1SupplyTyp" type="text" readonly style="opacity:0.8; cursor:not-allowed;" value="Intra-State">
         </div>
         <div>
           <label for="add1Val">Total Invoice Value (₹) *</label>
           <input id="add1Val" type="text" inputmode="decimal" value="0.00" placeholder="0.00">
         </div>
+      </div>
+      <div class="actions no-top" style="margin-top:10px; gap:14px; flex-wrap:wrap;">
+        <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-size:12.5px;">
+          <input id="add1ChkDe" type="checkbox"> Deemed Exports (DE)
+        </label>
+        <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-size:12.5px;">
+          <input id="add1ChkSewp" type="checkbox"> SEZ Supplies with payment (SEWP)
+        </label>
+        <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-size:12.5px;">
+          <input id="add1ChkSewop" type="checkbox"> SEZ Supplies without payment (SEWOP)
+        </label>
+        <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-size:12.5px;">
+          <input id="add1ChkRchrg" type="checkbox"> Reverse Charge (Y/N)
+        </label>
+        <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; font-size:12.5px;">
+          <input id="add1ChkCbw" type="checkbox" disabled> 65% Differential Tax (CBW)
+        </label>
       </div>
       <div style="margin-top:12px;">
         <div class="card-head" style="margin-bottom:8px;">

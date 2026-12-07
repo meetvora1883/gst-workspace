@@ -644,6 +644,7 @@ GSTApp.gstr1 = {
   openAddModal(ctin = '') {
     const modal = document.getElementById('add1Modal');
     if (!modal) return;
+    this._recipientUserType = '';
     const initCtin = (ctin || this.lastRecipientGstin || '').trim().toUpperCase();
     document.getElementById('add1Ctin').value = initCtin;
     document.getElementById('add1Name').value = '';
@@ -652,16 +653,90 @@ GSTApp.gstr1 = {
     document.getElementById('add1Idt').value = '';
     document.getElementById('add1IdtPicker').value = '';
     document.getElementById('add1Pos').value = initCtin.length >= 2 ? initCtin.slice(0, 2) : (this.currentBundle?.gstin?.slice(0, 2) || '24');
-    document.getElementById('add1InvTyp').value = 'R';
-    document.getElementById('add1Rchrg').value = 'N';
+    ['add1ChkDe', 'add1ChkSewp', 'add1ChkSewop', 'add1ChkRchrg', 'add1ChkCbw'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.checked = false; el.disabled = (id === 'add1ChkCbw'); }
+    });
     document.getElementById('add1Val').value = '0.00';
     const tbody = document.getElementById('add1ItemsBody');
     if (tbody) tbody.innerHTML = '';
     this.addRateRow(18);
+    this.syncInvoiceRules();
     const alertBox = document.getElementById('add1Alert');
     if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
     modal.classList.add('open');
     if (initCtin.length === 15) this.lookupRecipientName();
+  },
+
+  onFlagChange(changedId, checked) {
+    if (changedId === 'add1ChkDe' && checked) {
+      document.getElementById('add1ChkSewp').checked = false;
+      document.getElementById('add1ChkSewop').checked = false;
+    } else if (changedId === 'add1ChkSewp' && checked) {
+      document.getElementById('add1ChkDe').checked = false;
+      document.getElementById('add1ChkSewop').checked = false;
+    } else if (changedId === 'add1ChkSewop' && checked) {
+      document.getElementById('add1ChkDe').checked = false;
+      document.getElementById('add1ChkSewp').checked = false;
+    }
+    this.syncInvoiceRules();
+  },
+
+  getInvoiceTypeAndRchrg() {
+    const de = document.getElementById('add1ChkDe')?.checked;
+    const sewp = document.getElementById('add1ChkSewp')?.checked;
+    const sewop = document.getElementById('add1ChkSewop')?.checked;
+    const rchrg = document.getElementById('add1ChkRchrg')?.checked;
+    const cbw = document.getElementById('add1ChkCbw')?.checked;
+    let inv_typ = 'R';
+    if (sewp) inv_typ = 'SEWP';
+    else if (sewop) inv_typ = 'SEWOP';
+    else if (de) inv_typ = 'DE';
+    else if (cbw && rchrg) inv_typ = 'CBW';
+    return { inv_typ, rchrg: rchrg ? 'Y' : 'N' };
+  },
+
+  syncInvoiceRules() {
+    const chkDe = document.getElementById('add1ChkDe');
+    const chkSewp = document.getElementById('add1ChkSewp');
+    const chkSewop = document.getElementById('add1ChkSewop');
+    const chkRchrg = document.getElementById('add1ChkRchrg');
+    const chkCbw = document.getElementById('add1ChkCbw');
+    const ut = (this._recipientUserType || '').toUpperCase();
+
+    // Disable DE for UN, NR, TD, TS, SEZ
+    if (chkDe) chkDe.disabled = ['UN', 'NR', 'TD', 'TS', 'SEZ'].includes(ut);
+    const isSpecialInv = Boolean(chkDe?.checked || chkSewp?.checked || chkSewop?.checked);
+    if (chkRchrg) {
+      chkRchrg.disabled = isSpecialInv || ut === 'SEZ';
+      if (chkRchrg.disabled) chkRchrg.checked = false;
+    }
+    if (chkCbw) {
+      chkCbw.disabled = !chkRchrg?.checked;
+      if (chkCbw.disabled) chkCbw.checked = false;
+    }
+
+    const mySt = (this.currentBundle?.gstin || GSTApp.state.ustatus?.gstin || '').slice(0, 2);
+    const pos = (document.getElementById('add1Pos')?.value || '').trim().padStart(2, '0');
+    const isInter = Boolean(chkSewp?.checked || chkSewop?.checked || (mySt && pos && mySt !== pos));
+    const supTypEl = document.getElementById('add1SupplyTyp');
+    if (supTypEl) supTypEl.value = isInter ? 'Inter-State' : 'Intra-State';
+
+    document.querySelectorAll('#add1ItemsBody tr').forEach(tr => {
+      const ig = tr.querySelector('.g1-igst');
+      const cg = tr.querySelector('.g1-cgst');
+      const sg = tr.querySelector('.g1-sgst');
+      if (ig && cg && sg) {
+        ig.disabled = !isInter;
+        cg.disabled = isInter;
+        sg.disabled = isInter;
+        if (isInter) { cg.value = '0.00'; sg.value = '0.00'; }
+        else { ig.value = '0.00'; }
+      }
+      const txEl = tr.querySelector('.g1-txval');
+      if (txEl && parseFloat(txEl.value || 0) > 0 && typeof tr._recalc === 'function') tr._recalc();
+    });
+    this.recalcInvoiceTotal();
   },
 
   addRateRow(defaultRt = 18) {
@@ -693,10 +768,9 @@ GSTApp.gstr1 = {
     const autoTax = () => {
       const rt = parseFloat(rtSel.value || 0);
       const tx = parseFloat(txEl.value || 0) || 0;
-      const mySt = (this.currentBundle?.gstin || GSTApp.state.ustatus?.gstin || '').slice(0, 2);
-      const pos = (document.getElementById('add1Pos')?.value || '').trim().padStart(2, '0');
+      const isInter = (document.getElementById('add1SupplyTyp')?.value === 'Inter-State');
       const totalTax = (tx * rt) / 100;
-      if (mySt && pos && mySt !== pos) {
+      if (isInter) {
         igEl.value = totalTax.toFixed(2);
         cgEl.value = '0.00';
         sgEl.value = '0.00';
@@ -708,6 +782,7 @@ GSTApp.gstr1 = {
       }
       this.recalcInvoiceTotal();
     };
+    tr._recalc = autoTax;
 
     rtSel.onchange = autoTax;
     txEl.oninput = autoTax;
@@ -796,13 +871,22 @@ GSTApp.gstr1 = {
 
   async lookupRecipientName() {
     const ctin = (document.getElementById('add1Ctin')?.value || '').trim().toUpperCase();
+    const myGstin = (this.currentBundle?.gstin || GSTApp.state.ustatus?.gstin || '').trim().toUpperCase();
+    const alertBox = document.getElementById('add1Alert');
+    if (ctin.length === 15 && myGstin && ctin === myGstin && alertBox) {
+      alertBox.className = 'alert err';
+      alertBox.textContent = 'Recipient GSTIN cannot be the same as Supplier GSTIN.';
+      return;
+    }
     if (ctin.length !== 15) return;
     try {
       const res = await GSTApp.api.getGstr1Recipient(ctin);
       const r = res.recipient || {};
+      this._recipientUserType = r.userType || '';
       const name = r.regName || '';
       const ut = r.userType ? ` (${r.userType === 'CO' ? 'Composition' : r.userType})` : '';
       if (name) document.getElementById('add1Name').value = `${name}${ut}`;
+      this.syncInvoiceRules();
     } catch (_e) { /* non-fatal */ }
   },
 
@@ -843,6 +927,7 @@ GSTApp.gstr1 = {
     });
     const ctin = (document.getElementById('add1Ctin')?.value || '').trim().toUpperCase();
     const recNameRaw = (document.getElementById('add1Name')?.value || '').replace(/\s*\([^)]+\)\s*$/, '').trim();
+    const flags = this.getInvoiceTypeAndRchrg();
     const payload = {
       rtn_prd: period,
       ctin,
@@ -850,8 +935,8 @@ GSTApp.gstr1 = {
       inum: (document.getElementById('add1Inum')?.value || '').trim(),
       idt: (document.getElementById('add1Idt')?.value || '').trim(),
       pos: (document.getElementById('add1Pos')?.value || '').trim(),
-      inv_typ: document.getElementById('add1InvTyp')?.value || 'R',
-      rchrg: document.getElementById('add1Rchrg')?.value || 'N',
+      inv_typ: flags.inv_typ,
+      rchrg: flags.rchrg,
       val: document.getElementById('add1Val')?.value || 0,
       items,
     };
