@@ -140,14 +140,17 @@ def parse_gstr1_import_file(file_bytes: bytes, filename: str, supplier_gstin: st
 
     b2b_groups: dict[tuple[str, str], dict[str, Any]] = {}
     b2b_order: list[tuple[str, str]] = []
+    b2b_rate_seen: set[tuple[str, str, float, float]] = set()
     hsn_rows: list[dict[str, Any]] = []
+    hsn_seen: set[tuple[str, str, str, float]] = set()
+    hsn_exact_seen: set[tuple[str, str, float, float]] = set()
     doc_rows: list[dict[str, Any]] = []
-
-    hsn_section_idx = 0
+    doc_seen: set[tuple[int, str, str]] = set()
 
     for sheet_name, rows in blocks:
         active_mode = ""
         headers: list[str] = []
+        hsn_section_idx = 0
 
         for raw_row in rows:
             cells = [_clean_cell(c) for c in raw_row]
@@ -155,9 +158,10 @@ def parse_gstr1_import_file(file_bytes: bytes, filename: str, supplier_gstin: st
             if not non_empty:
                 continue
             first = cells[0].lower() if cells else ""
+            first_ns = first.replace(" ", "")
 
             # Detect section banners
-            if first.startswith("summary for b2b,sez,de") or first.startswith("summary for b2b(4)"):
+            if first_ns.startswith("summaryforb2b,sez,de") or first_ns.startswith("summaryforb2b(4)"):
                 active_mode = "b2b"
                 headers = []
                 continue
@@ -244,6 +248,10 @@ def parse_gstr1_import_file(file_bytes: bytes, filename: str, supplier_gstin: st
                         "items": [],
                     }
                     b2b_order.append(key)
+                rate_sig = (ctin, inum, round(rt, 2), txval)
+                if rate_sig in b2b_rate_seen:
+                    continue
+                b2b_rate_seen.add(rate_sig)
                 grp = b2b_groups[key]
                 grp["txval"] = round(grp["txval"] + txval, 2)
                 grp["iamt"] = round(grp["iamt"] + iamt, 2)
@@ -263,16 +271,27 @@ def parse_gstr1_import_file(file_bytes: bytes, filename: str, supplier_gstin: st
                 hsn_sc = _clean_cell(row_map.get("hsn"))
                 if not hsn_sc or not any(ch.isdigit() for ch in hsn_sc):
                     continue
-                supply_kind = "B2C" if ("b2c" in sheet_name or hsn_section_idx >= 2) else "B2B"
+                # Strip trailing .0 if Excel stored numeric HSN as float
+                if hsn_sc.endswith(".0") and hsn_sc[:-2].isdigit():
+                    hsn_sc = hsn_sc[:-2]
+                supply_kind = "B2C" if ("b2c" in sheet_name or (hsn_section_idx == 2 and "b2b" not in sheet_name)) else "B2B"
                 desc = _clean_cell(row_map.get("description"))
                 uqc = _normalize_uqc(row_map.get("uqc"))
                 qty = round(_to_float(row_map.get("total quantity")), 2)
                 rt = _to_float(row_map.get("rate"))
                 txval = round(_to_float(row_map.get("taxable value")), 2)
+                if txval <= 0:
+                    continue
                 iamt = round(_to_float(row_map.get("integrated tax amount")), 2)
                 camt = round(_to_float(row_map.get("central tax amount")), 2)
                 samt = round(_to_float(row_map.get("state/ut tax amount")), 2)
                 csamt = round(_to_float(row_map.get("cess amount")), 2)
+                hsn_sig = (supply_kind, hsn_sc, uqc, round(rt, 2))
+                hsn_exact = (hsn_sc, uqc, round(rt, 2), txval)
+                if hsn_sig in hsn_seen or hsn_exact in hsn_exact_seen:
+                    continue
+                hsn_seen.add(hsn_sig)
+                hsn_exact_seen.add(hsn_exact)
                 hsn_rows.append({
                     "supply_kind": supply_kind,
                     "hsn_sc": hsn_sc,
@@ -297,6 +316,10 @@ def parse_gstr1_import_file(file_bytes: bytes, filename: str, supplier_gstin: st
                 doc_num, doc_typ = _map_doc_nature(nature)
                 totnum = _to_int(row_map.get("total number"))
                 cancel = _to_int(row_map.get("cancelled"))
+                doc_sig = (doc_num, sr_from.upper(), sr_to.upper())
+                if doc_sig in doc_seen:
+                    continue
+                doc_seen.add(doc_sig)
                 doc_rows.append({
                     "doc_num": doc_num,
                     "doc_typ": doc_typ,

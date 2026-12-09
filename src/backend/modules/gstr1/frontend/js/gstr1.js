@@ -373,10 +373,7 @@ GSTApp.gstr1 = {
           </div>
         </div>
         <div class="actions no-top" style="margin-bottom:14px; gap:10px; flex-wrap:wrap; align-items:center;">
-          <button class="btn" id="g1SumAddBtn" type="button" ${isFiledLockedSum ? 'disabled' : ''}>${isFiledLockedSum ? '🔒 Add B2B (Filed)' : '+ ADD B2B INVOICE'}</button>
-          <button class="btn secondary" id="g1SumHsnBtn" type="button" ${isFiledLockedSum ? 'disabled' : ''}>${isFiledLockedSum ? '🔒 HSN (Filed)' : '+ ADD HSN SUMMARY (12)'}</button>
-          <button class="btn secondary" id="g1SumDocBtn" type="button" ${isFiledLockedSum ? 'disabled' : ''}>${isFiledLockedSum ? '🔒 Docs (Filed)' : '+ ADD DOC ISSUED (13)'}</button>
-          <button class="btn secondary" id="g1SumBulkBtn" type="button" ${isFiledLockedSum ? 'disabled' : ''}>${isFiledLockedSum ? '🔒 Bulk Import (Filed)' : '⬆ BULK IMPORT (CSV / EXCEL)'}</button>
+          ${this._renderActionButtons(isFiledLockedSum, 'g1Sum')}
           <span class="muted" style="margin-left:auto; font-size:12px;">Nil Return Eligible: <strong>${totalAddCnt === 0 && !isFiledLockedSum ? 'Yes' : 'No'}</strong></span>
         </div>
         <div class="gstr2b-table-scroll">
@@ -559,10 +556,7 @@ GSTApp.gstr1 = {
             <button class="gstr2b-page-btn" id="g1SupNext" type="button" ${this.supPage >= totalPages ? 'disabled' : ''}>Next</button>
           </div>
           <div class="actions no-top" style="gap:10px; flex-wrap:wrap;">
-            <button class="btn" id="g1BottomAddBtn" type="button" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : ''}>${isFiledLocked ? '🔒 Add B2B Invoice (Filed)' : '+ ADD B2B INVOICE'}</button>
-            <button class="btn secondary" id="g1BottomHsnBtn" type="button" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : ''}>${isFiledLocked ? '🔒 HSN Summary (Filed)' : '+ ADD HSN SUMMARY (12)'}</button>
-            <button class="btn secondary" id="g1BottomDocBtn" type="button" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : ''}>${isFiledLocked ? '🔒 Documents Issued (Filed)' : '+ ADD DOC ISSUED (13)'}</button>
-            <button class="btn secondary" id="g1BottomBulkBtn" type="button" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : ''}>${isFiledLocked ? '🔒 Bulk Import (Filed)' : '⬆ BULK IMPORT (CSV / EXCEL)'}</button>
+            ${this._renderActionButtons(isFiledLocked, 'g1Bottom')}
           </div>
         </div>`;
     } else {
@@ -634,14 +628,28 @@ GSTApp.gstr1 = {
             <button class="gstr2b-page-btn" id="g1DocNext" type="button" ${this.docPage >= totalPages ? 'disabled' : ''}>Next</button>
           </div>
           <div class="actions no-top" style="gap:10px; flex-wrap:wrap;">
-            <button class="btn" id="g1BottomAddBtn" type="button" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : ''}>${isFiledLocked ? '🔒 Add B2B Invoice (Filed)' : '+ ADD B2B INVOICE'}</button>
-            <button class="btn secondary" id="g1BottomHsnBtn" type="button" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : ''}>${isFiledLocked ? '🔒 HSN Summary (Filed)' : '+ ADD HSN SUMMARY (12)'}</button>
-            <button class="btn secondary" id="g1BottomDocBtn" type="button" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : ''}>${isFiledLocked ? '🔒 Documents Issued (Filed)' : '+ ADD DOC ISSUED (13)'}</button>
-            <button class="btn secondary" id="g1BottomBulkBtn" type="button" ${isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : ''}>${isFiledLocked ? '🔒 Bulk Import (Filed)' : '⬆ BULK IMPORT (CSV / EXCEL)'}</button>
+            ${this._renderActionButtons(isFiledLocked, 'g1Bottom')}
           </div>
         </div>`;
     }
     this._bindTableEvents();
+  },
+
+  _renderActionButtons(isFiledLocked, prefix = 'g1Bottom') {
+    const bif = this.currentBundle?.bifurcation || {};
+    const isComp = Boolean(bif.is_composition);
+    if (isComp) return '';
+    const isIff = Boolean(bif.is_iff || String(bif.return_form || '').toUpperCase() === 'IFF');
+    const addId = prefix === 'g1Sum' ? 'g1SumAddBtn' : 'g1BottomAddBtn';
+    const hsnId = prefix === 'g1Sum' ? 'g1SumHsnBtn' : 'g1BottomHsnBtn';
+    const docId = prefix === 'g1Sum' ? 'g1SumDocBtn' : 'g1BottomDocBtn';
+    const blkId = prefix === 'g1Sum' ? 'g1SumBulkBtn' : 'g1BottomBulkBtn';
+    const lockAttr = isFiledLocked ? 'disabled title="GSTR-1 is filed — locked"' : '';
+    return `
+      <button class="btn" id="${addId}" type="button" ${lockAttr}>${isFiledLocked ? '🔒 Add B2B Invoice (Filed)' : '+ ADD B2B INVOICE'}</button>
+      ${isIff ? '' : `<button class="btn secondary" id="${hsnId}" type="button" ${lockAttr}>${isFiledLocked ? '🔒 HSN Summary (Filed)' : '+ ADD HSN SUMMARY (12)'}</button>`}
+      ${isIff ? '' : `<button class="btn secondary" id="${docId}" type="button" ${lockAttr}>${isFiledLocked ? '🔒 Documents Issued (Filed)' : '+ ADD DOC ISSUED (13)'}</button>`}
+      <button class="btn secondary" id="${blkId}" type="button" ${lockAttr}>${isFiledLocked ? '🔒 Bulk Import (Filed)' : '⬆ BULK IMPORT (CSV / EXCEL)'}</button>`;
   },
 
   _bindMainTabs() {
@@ -1337,8 +1345,19 @@ GSTApp.gstr1 = {
     document.getElementById('stopBulk1Btn')?.classList.add('hidden');
     const startBtn = document.getElementById('startBulk1Btn');
     if (startBtn) startBtn.disabled = true;
+    const bif = this.currentBundle?.bifurcation || {};
+    const isIff = Boolean(bif.is_iff || String(bif.return_form || '').toUpperCase() === 'IFF');
+    const fB2b = document.getElementById('bulk1FilterB2b');
+    const fHsn = document.getElementById('bulk1FilterHsn');
+    const fDoc = document.getElementById('bulk1FilterDoc');
+    if (fB2b) { fB2b.checked = true; fB2b.disabled = false; }
+    if (fHsn) { fHsn.checked = !isIff; fHsn.disabled = isIff; }
+    if (fDoc) { fDoc.checked = !isIff; fDoc.disabled = isIff; }
     const alertBox = document.getElementById('bulk1Alert');
-    if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
+    if (alertBox) {
+      alertBox.className = isIff ? 'alert' : 'alert';
+      alertBox.textContent = isIff ? 'IFF Period detected: Only B2B / SEZ / DE invoices apply (HSN & Documents Issued are filed in Q3).' : '';
+    }
     modal.classList.add('open');
   },
 
@@ -1814,8 +1833,19 @@ GSTApp.gstr1 = {
     document.getElementById('stopBulk1Btn')?.classList.add('hidden');
     const startBtn = document.getElementById('startBulk1Btn');
     if (startBtn) startBtn.disabled = true;
+    const bif = this.currentBundle?.bifurcation || {};
+    const isIff = Boolean(bif.is_iff || String(bif.return_form || '').toUpperCase() === 'IFF');
+    const fB2b = document.getElementById('bulk1FilterB2b');
+    const fHsn = document.getElementById('bulk1FilterHsn');
+    const fDoc = document.getElementById('bulk1FilterDoc');
+    if (fB2b) { fB2b.checked = true; fB2b.disabled = false; }
+    if (fHsn) { fHsn.checked = !isIff; fHsn.disabled = isIff; }
+    if (fDoc) { fDoc.checked = !isIff; fDoc.disabled = isIff; }
     const alertBox = document.getElementById('bulk1Alert');
-    if (alertBox) { alertBox.className = 'alert'; alertBox.textContent = ''; }
+    if (alertBox) {
+      alertBox.className = isIff ? 'alert' : 'alert';
+      alertBox.textContent = isIff ? 'IFF Period detected: Only B2B / SEZ / DE invoices apply (HSN & Documents Issued are filed in Q3).' : '';
+    }
     modal.classList.add('open');
   },
 

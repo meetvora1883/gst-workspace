@@ -235,6 +235,28 @@ class GSTR1ModuleTests(unittest.TestCase):
         self.assertEqual(parsed_tally["doc"][0]["from"], "54")
         self.assertEqual(parsed_tally["doc"][0]["to"], "60")
 
+        pt_sample = (
+            'Summary For HSN(12),,,,,,,,,,\n'
+            'HSN,Description,UQC,Total Quantity,Total Value,Rate,Taxable Value,Integrated Tax Amount,Central Tax Amount,State/UT Tax Amount,Cess Amount\n'
+            '40151200,5% GST LATEX EXAMINATION GLOVES POWDER FREE,PCS-PIECES,69900.0,231882.0,5.0,220840.0,0.0,5521.0,5521.0,0.0\n'
+            '62101000,"BOUFFANT CAP 21"" WHITE",PCS-PIECES,3000.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0\n'
+            'Summary For HSN(12),,,,,,,,,,\n'
+            'HSN,Description,UQC,Total Quantity,Total Value,Rate,Taxable Value,Integrated Tax Amount,Central Tax Amount,State/UT Tax Amount,Cess Amount\n'
+            '40151200,5% GST LATEX EXAMINATION GLOVES POWDER FREE,PCS-PIECES,69900.0,231882.0,5.0,220840.0,0.0,5521.0,5521.0,0.0\n'
+            'Summary of documents issued during the tax period (13),,,,\n'
+            'Nature of Document,Sr. No. From,Sr. No. To,Total Number,Cancelled\n'
+            'Invoices for outward supply,PT/26-27/0184,PT/26-27/0216,29.0,0.0\n'
+            '"Summary For B2B, SEZ, DE (4A, 4B, 6B, 6C)",,,,,,,,,,,,\n'
+            'GSTIN/UIN of Recipient,Receiver Name,Invoice Number,Invoice date,Invoice Value,Place Of Supply,Reverse Charge,Applicable % of Tax Rate,Invoice Type,E-Commerce GSTIN,Rate,Taxable Value,Cess Amount\n'
+            '24AAACZ2542F1ZM,ZYTEX BIOTECH PVT LTD,PT/26-27/0184,01-Oct-2026,46450.0,24-Gujarat,N,,Regular B2B,,5.0,30190.0,0.0\n'
+            '24AAACZ2542F1ZM,ZYTEX BIOTECH PVT LTD,PT/26-27/0184,01-Oct-2026,46450.0,24-Gujarat,N,,Regular B2B,,18.0,12500.0,0.0\n'
+        ).encode("utf-8")
+        parsed_pt = parse_gstr1_import_file(pt_sample, "pt.csv", supplier_gstin="24AWZPT2754K1ZM")
+        self.assertEqual(len(parsed_pt["b2b"]), 1)
+        self.assertEqual(len(parsed_pt["b2b"][0]["items"]), 2)
+        self.assertEqual(len(parsed_pt["hsn"]), 1)
+        self.assertEqual(parsed_pt["doc"][0]["totnum"], 29)
+
         app = build_test_app("ok")
         tc = app.test_client()
         login_app(tc)
