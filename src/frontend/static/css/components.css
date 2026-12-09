@@ -133,6 +133,9 @@ iframe.preview-frame { width: 100%; height: 520px; border: 1px solid var(--borde
   place-items: center; z-index: 60; padding: 16px; overflow-y: auto;
 }
 .modal-backdrop.open { display: grid; }
+html:has(.modal-backdrop.open), body:has(.modal-backdrop.open) {
+  overflow: hidden !important;
+}
 .modal {
   background: var(--card); border: 1px solid var(--border); border-radius: 12px;
   max-width: 420px; width: 100%; padding: 20px;

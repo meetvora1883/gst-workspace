@@ -886,7 +886,8 @@ GSTApp.gstr1 = {
         this.addRateRow(18);
       }
     } else {
-      this.addRateRow(18);
+      const defaultRates = this._getDefaultRatesForNewInvoice();
+      defaultRates.forEach(rt => this.addRateRow(rt));
     }
 
     this.syncInvoiceRules();
@@ -967,15 +968,79 @@ GSTApp.gstr1 = {
     this.recalcInvoiceTotal();
   },
 
-  addRateRow(defaultRt = 18) {
+  _getClientRateUsageKey() {
+    const gstin = (this.currentBundle?.gstin || GSTApp.state.ustatus?.gstin || '').trim().toUpperCase();
+    return gstin ? `gst1_rate_usage_${gstin}` : '';
+  },
+
+  _getDefaultRatesForNewInvoice() {
+    const key = this._getClientRateUsageKey();
+    if (!key) return [18];
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return [18];
+      const counts = JSON.parse(raw) || {};
+      const sorted = Object.entries(counts)
+        .map(([rt, cnt]) => [parseFloat(rt), Number(cnt) || 0])
+        .filter(([rt, cnt]) => !isNaN(rt) && cnt > 0)
+        .sort((a, b) => b[1] - a[1]);
+      if (sorted.length >= 2 && sorted[1][1] >= 2) {
+        return [sorted[0][0], sorted[1][0]];
+      }
+      if (sorted.length >= 1) {
+        return [sorted[0][0]];
+      }
+    } catch (_e) {}
+    return [18];
+  },
+
+  _recordClientRateUsage(items) {
+    const key = this._getClientRateUsageKey();
+    if (!key || !Array.isArray(items) || !items.length) return;
+    try {
+      const counts = JSON.parse(localStorage.getItem(key) || '{}') || {};
+      items.forEach(it => {
+        const rt = String(Number(it.rt));
+        counts[rt] = (Number(counts[rt]) || 0) + 1;
+      });
+      localStorage.setItem(key, JSON.stringify(counts));
+    } catch (_e) {}
+  },
+
+  _syncRateDropdownOptions() {
+    const selects = Array.from(document.querySelectorAll('#add1ItemsBody .g1-rt-sel'));
+    const chosen = selects.map(s => String(s.value));
+    selects.forEach((sel, idx) => {
+      const myVal = chosen[idx];
+      Array.from(sel.options).forEach(opt => {
+        const usedElsewhere = chosen.some((v, i) => i !== idx && v === opt.value);
+        opt.disabled = usedElsewhere && opt.value !== myVal;
+      });
+    });
+    const addBtn = document.getElementById('add1AddRateBtn');
+    if (addBtn) addBtn.disabled = selects.length >= 13;
+  },
+
+  addRateRow(defaultRt = null) {
     const tbody = document.getElementById('add1ItemsBody');
     if (!tbody) return;
     const rates = [0, 0.1, 0.25, 1, 1.5, 3, 5, 6, 7.5, 12, 18, 28, 40];
+    const used = new Set(Array.from(tbody.querySelectorAll('.g1-rt-sel')).map(s => String(s.value)));
+    let chosenRt = defaultRt;
+    if (chosenRt === null || chosenRt === undefined || used.has(String(chosenRt))) {
+      const preferredOrder = [18, 12, 5, 28, 0, 3, 1, 0.1, 0.25, 1.5, 6, 7.5, 40];
+      const nextUnused = preferredOrder.find(r => !used.has(String(r)));
+      if (nextUnused === undefined) {
+        GSTApp.toast('All tax rates are already added.', 'err');
+        return;
+      }
+      chosenRt = nextUnused;
+    }
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td>
         <select class="g1-rt-sel">
-          ${rates.map(r => `<option value="${r}" ${r === defaultRt ? 'selected' : ''}>${r}%</option>`).join('')}
+          ${rates.map(r => `<option value="${r}" ${r === chosenRt ? 'selected' : ''}>${r}%</option>`).join('')}
         </select>
       </td>
       <td><input type="text" inputmode="decimal" class="g1-txval" value="0.00" style="min-width:105px; text-align:right;"></td>
@@ -1012,7 +1077,7 @@ GSTApp.gstr1 = {
     };
     tr._recalc = autoTax;
 
-    rtSel.onchange = autoTax;
+    rtSel.onchange = () => { this._syncRateDropdownOptions(); autoTax(); };
     txEl.oninput = autoTax;
     cgEl.oninput = () => { sgEl.value = cgEl.value; this.recalcInvoiceTotal(); };
     sgEl.oninput = () => { cgEl.value = sgEl.value; this.recalcInvoiceTotal(); };
@@ -1024,9 +1089,11 @@ GSTApp.gstr1 = {
     tr.querySelector('.g1-rm-row').onclick = () => {
       if (tbody.querySelectorAll('tr').length > 1) {
         tr.remove();
+        this._syncRateDropdownOptions();
         this.recalcInvoiceTotal();
       }
     };
+    this._syncRateDropdownOptions();
   },
 
   recalcInvoiceTotal() {
@@ -1181,6 +1248,7 @@ GSTApp.gstr1 = {
         await GSTApp.api.addGstr1B2BInvoice(payload);
         GSTApp.toast('GSTR-1 B2B invoice uploaded to GST Portal.', 'ok');
       }
+      this._recordClientRateUsage(items);
       this._editingB2B = null;
       if (ctin) this.lastRecipientGstin = ctin;
       document.getElementById('add1Modal').classList.remove('open');

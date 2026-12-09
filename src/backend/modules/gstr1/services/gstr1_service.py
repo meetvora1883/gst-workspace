@@ -127,7 +127,7 @@ class GSTR1Service:
                     return ctin, []
                 return ctin, flatten_processed_invoices(sec_name, inv_res.get("data"), c_obj)
 
-            with ThreadPoolExecutor(max_workers=min(4, len(active_cptys))) as pool:
+            with ThreadPoolExecutor(max_workers=min(12, len(active_cptys))) as pool:
                 results = list(pool.map(_fetch_one, active_cptys))
 
             sup_map = {s["ctin"]: s for s in suppliers}
@@ -214,26 +214,46 @@ class GSTR1Service:
             cpty_secs = [s for s in populated if s in COUNTERPARTY_SECTIONS]
             flat_secs = [s for s in populated if s not in COUNTERPARTY_SECTIONS]
 
-            for sec in cpty_secs:
-                sec_sups, sec_invs = self._fetch_counterparty_section(period, sec, referer)
-                suppliers.extend(sec_sups)
-                invoices.extend(sec_invs)
-
-            if flat_secs:
-                with ThreadPoolExecutor(max_workers=min(4, len(flat_secs))) as pool:
-                    for sec_invs in pool.map(lambda s: self._fetch_flat_section(period, s, referer), flat_secs):
-                        invoices.extend(sec_invs)
+            with ThreadPoolExecutor(max_workers=max(1, min(6, len(cpty_secs) + len(flat_secs)))) as sec_pool:
+                cpty_futures = [sec_pool.submit(self._fetch_counterparty_section, period, s, referer) for s in cpty_secs]
+                flat_futures = [sec_pool.submit(self._fetch_flat_section, period, s, referer) for s in flat_secs]
+                for fut in cpty_futures:
+                    sec_sups, sec_invs = fut.result()
+                    suppliers.extend(sec_sups)
+                    invoices.extend(sec_invs)
+                for fut in flat_futures:
+                    invoices.extend(fut.result())
 
         summary_sections = normalize_summary_sections(sum_data, section_counts, invoices)
-        totals = {
-            "records": sum(s["ttl_rec"] for s in summary_sections),
-            "val": round(sum(s["ttl_val"] for s in summary_sections), 2),
-            "txval": round(sum(s["ttl_tax"] for s in summary_sections), 2),
-            "igst": round(sum(s["ttl_igst"] for s in summary_sections), 2),
-            "cgst": round(sum(s["ttl_cgst"] for s in summary_sections), 2),
-            "sgst": round(sum(s["ttl_sgst"] for s in summary_sections), 2),
-            "cess": round(sum(s["ttl_cess"] for s in summary_sections), 2),
-        }
+        ttl_liab = next((s for s in summary_sections if s.get("sec_nm") == "TTL_LIAB"), None)
+        if ttl_liab:
+            totals = {
+                "records": int(ttl_liab.get("ttl_rec") or 0),
+                "val": round(float(ttl_liab.get("ttl_val") or 0), 2),
+                "txval": round(float(ttl_liab.get("ttl_tax") or 0), 2),
+                "igst": round(float(ttl_liab.get("ttl_igst") or 0), 2),
+                "cgst": round(float(ttl_liab.get("ttl_cgst") or 0), 2),
+                "sgst": round(float(ttl_liab.get("ttl_sgst") or 0), 2),
+                "cess": round(float(ttl_liab.get("ttl_cess") or 0), 2),
+            }
+        else:
+            _EXCLUDED_TOTAL_SECS = {
+                "TTL_LIAB", "HSN", "HSN_B2B", "HSN_B2C", "DOC_ISSUE",
+                "B2B_4A", "B2B_4B", "B2B_6C", "B2B_SEZWP", "B2B_SEZWOP",
+                "B2BA_4A", "B2BA_4B", "B2BA_6C", "B2BA_SEZWP", "B2BA_SEZWOP",
+                "ECOM_REG", "ECOM_UNREG", "ECOM_DE", "ECOM_SEZWP", "ECOM_SEZWOP",
+                "ECOMA_REG", "ECOMA_UNREG", "ECOMA_DE", "ECOMA_SEZWP", "ECOMA_SEZWOP",
+            }
+            top_rows = [s for s in summary_sections if s.get("sec_nm") not in _EXCLUDED_TOTAL_SECS]
+            totals = {
+                "records": sum(s["ttl_rec"] for s in top_rows),
+                "val": round(sum(s["ttl_val"] for s in top_rows), 2),
+                "txval": round(sum(s["ttl_tax"] for s in top_rows), 2),
+                "igst": round(sum(s["ttl_igst"] for s in top_rows), 2),
+                "cgst": round(sum(s["ttl_cgst"] for s in top_rows), 2),
+                "sgst": round(sum(s["ttl_sgst"] for s in top_rows), 2),
+                "cess": round(sum(s["ttl_cess"] for s in top_rows), 2),
+            }
 
         bundle = {
             "gstin": form_data.get("gstin") or gstin,
