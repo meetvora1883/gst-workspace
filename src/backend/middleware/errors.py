@@ -30,10 +30,10 @@ def register_middleware(app: Flask) -> None:
         sess_svc = current_app.extensions.get("session_service")
         if not user:
             code = "APP_AUTH_REQUIRED"
-        elif sess_svc is not None and not sess_svc.logged_in:
-            code = "GST_AUTH_REQUIRED"
         else:
-            code = "UNAUTHORIZED"
+            if sess_svc is not None and sess_svc.logged_in:
+                sess_svc.invalidate()
+            code = "GST_AUTH_REQUIRED"
         return jsonify(error_payload(str(exc), code)), 401
 
     @app.errorhandler(413)

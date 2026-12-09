@@ -10,7 +10,7 @@ GSTApp.api = {
       err.status = res.status;
       if (res.status === 401 && data.code === 'APP_AUTH_REQUIRED' && typeof GSTApp.handleAuthExpiry === 'function') {
         GSTApp.handleAuthExpiry('app');
-      } else if (res.status === 401 && data.code === 'GST_AUTH_REQUIRED' && typeof GSTApp.handleAuthExpiry === 'function') {
+      } else if (res.status === 401 && (data.code === 'GST_AUTH_REQUIRED' || (data.code === 'UNAUTHORIZED' && GSTApp.state?.appAuthenticated)) && typeof GSTApp.handleAuthExpiry === 'function') {
         GSTApp.handleAuthExpiry('gst');
       }
       throw err;

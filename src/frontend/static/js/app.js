@@ -82,6 +82,7 @@ GSTApp.switchView = function switchView(view, updateHistory = true) {
     GSTApp.toast('GST Portal login is required first', 'err');
   }
 
+  document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
   document.querySelectorAll('.view').forEach(v => {
     v.classList.remove('active');
     v.classList.remove('view-anim');
